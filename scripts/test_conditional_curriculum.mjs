@@ -21,7 +21,7 @@ for(const file of pages){
  if(file.startsWith('conditional-theory-'))units+=[...text.matchAll(/<section id="unit-[1-6]">/g)].length;
  for(const m of text.matchAll(/href="([^"]+)"/g)){
   if(/^(https?:|#)/.test(m[1]))continue;
-  const [href,fragment]=m[1].split('#'),target=path.resolve(dir,href);
+  const [href,fragment]=m[1].split('#'),target=path.resolve(dir,href.split('?')[0]);
   assert.ok(fs.existsSync(target),file+' -> '+href);
   if(fragment)assert.ok(fs.readFileSync(target,'utf8').includes('id="'+fragment+'"'),file+' -> '+m[1]);
   links++;
