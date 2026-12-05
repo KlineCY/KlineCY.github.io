@@ -97,8 +97,8 @@ def probability(name,a):
         return [A,B,m,m*(1+t/B)]+p+[max(0.,1-sum(p))]
     if name=="normal-predictive":
         need(len(a)==6 and a[1]>0 and a[2]>0);m0,v0,s,n,x,y=a;n=integer(n,1,1000)
-        g=v0/(v0+s/n);m=m0+g*(x-m0);v=(1-g)*v0;P=s+v
-        return [m,v,P,math.log(math.exp(-.5*(y-m)**2/P)/math.sqrt(2*math.pi*P))]
+        g=v0/(v0+s/n);m=m0+g*(x-m0);v=(s/n)*g;P=s+v
+        return [m,v,P,-.5*(math.log(2*math.pi*P)+(y-m)**2/P)]
     if name=="dirichlet-predictive":
         k=integer(a[0],2,8);need(len(a)==1+3*k and all(.1<=v<=100 for v in a[1:1+k]));A=[a[1+j]+integer(a[1+k+j],0,50) for j in range(k)];m=[integer(v,0,50) for v in a[1+2*k:]];s=sum(A);N=sum(m)
         L=math.log(math.factorial(N)/math.prod(math.factorial(v) for v in m));seen=0

@@ -34,7 +34,7 @@ V experiment(const std::string& name,const V& a){
         check(a.size()>=3);int r=integer(a[0],2,6),c=integer(a[1],2,6),z=integer(a[2],2,6);check(c*z<=10&&a.size()==3u+r*c*z);V j{double(r),double(c*z)},b{double(r),double(z)};for(int i=0;i<r;i++)for(int k=0;k<z;k++){double s=0;for(int v=0;v<c;v++){double p=a[3+k*r*c+i*c+v];j.push_back(p);s+=p;}b.push_back(s);}auto I=P("mutual-information",j),B=P("mutual-information",b),C=P("conditional-mi",a);return {I[0],B[0],C[0],B[0]+C[0],I[0]-B[0]-C[0]};
     }
     if(name=="markov-information-flow"){
-        check(a.size()==3);double p=a[0],q=a[1];int h=integer(a[2],1,20);auto v=P("markov-entropy-rate",{p,q});double x=v[0],y=v[1],r=std::pow(1-p-q,h);auto b=P("mutual-information",{2,2,x*(1-p),x*p,y*q,y*(1-q)}),c=P("mutual-information",{2,2,x*(x+y*r),x*y*(1-r),y*x*(1-r),y*(y+x*r)});return {v[2],v[3],v[4],b[0],c[0]};
+        check(a.size()==3);double p=a[0],q=a[1];int h=integer(a[2],1,20);auto v=P("markov-entropy-rate",{p,q});double x=v[0],y=v[1],r=std::pow(1-p-q,h);auto b=P("mutual-information",{2,2,x*(1-p),x*p,y*q,y*(1-q)}),c=P("mutual-information",{2,2,std::max(0.0,x*(x+y*r)),x*y*(1-r),y*x*(1-r),std::max(0.0,y*(y+x*r))});return {v[2],v[3],v[4],b[0],c[0]};
     }
     if(name=="beta-plugin-variance"){
         check(a.size()==5);int m=integer(a[4],1,12);auto b=P("beta-predictive",a);double p=b[0]/(b[0]+b[1]);V x{double(m)};for(int i=0;i<m;i++)x.push_back(p);auto q=P("poisson-binomial",x);double t=0;for(int i=0;i<=m;i++)t+=std::abs(b[4+i]-q[i]);double v=p*(1-p)/(b[0]+b[1]+1);return {b[2],q[m+1],b[3],q[m+2],b[3]-q[m+2],m*(m-1)*v,t/2};
