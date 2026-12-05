@@ -1,0 +1,66 @@
+import csv,json,math,subprocess,sys,tempfile
+from pathlib import Path
+R=Path(__file__).resolve().parents[1]/"quant/research"
+sys.path.insert(0,str(R))
+from computational_research import compute
+D=json.loads((R/"computational-cases.json").read_text())
+def close(a,b):
+    assert math.isfinite(a) and math.isfinite(b) and math.isclose(a,b,rel_tol=2e-7,abs_tol=2e-8),(a,b)
+def same(a,b):
+    assert len(a)==len(b),(len(a),len(b))
+    for x,y in zip(a,b):close(x,y)
+def le(x,y):
+    assert x<=y+2e-8*max(1,abs(x),abs(y)),(x,y)
+def inv(name,a,b):
+    if name=="tridiagonal-ldlt":close(b[-1],0)
+    elif name=="tridiagonal-pcg":close(b[-2],0);le(b[-1],0)
+    elif name=="jacobi-error-bound":le(0,b[-3]);assert b[-3]<1;le(b[-1],b[-2])
+    elif name=="tridiagonal-inverse-diagonal":close(sum(b[:-2]),b[-2]);assert min(b[:-2])>0
+    elif name=="weighted-isotonic-pava":close(b[-1],0);close(b[-2],0);le(0,b[-3])
+    elif name=="weighted-box-budget":
+        n=int(a[0]);close(sum(b[:n]),a[1]);close(b[-1],0)
+        for i in range(n):le(a[2+2*n+i],b[i]);le(b[i],a[2+3*n+i])
+    elif name=="turnover-l1-projection":close(b[-3],sum(map(abs,b[:-3])));le(b[-3],a[1]);le(0,b[-1])
+    elif name=="two-halfspace-dykstra":close(b[-1],0);le(0,b[-2])
+    elif name=="simpson-error-ledger":same([b[i]-b[3] for i in range(3)],b[4:])
+    elif name=="gauss-legendre-panel":same([b[0]-b[2],b[1]-b[2]],b[3:])
+    elif name=="chebyshev-barycentric":close(b[0]-b[1],b[2])
+    elif name=="richardson-first-derivative":same([b[i]-b[3] for i in range(3)],b[4:])
+    elif name=="srs-exact-total":close(b[0],b[1]);close(b[2],b[3])
+    elif name=="stratified-integer-allocation":
+        H=int(a[0]);close(sum(b[:H]),a[1]);le(0,b[-1]);le(0,b[-2])
+    elif name=="hansen-hurwitz-exact":close(b[1]/a[1],b[2]);close(b[3]-b[2],b[4])
+    elif name=="bernoulli-ht-total":le(0,b[2]);le(0,b[3]);close(b[4],sum(a[1+2*int(a[0]):]))
+    else: raise AssertionError(name)
+def main():
+    publish=len(sys.argv)==3 and sys.argv[1]=="--publish"
+    groups=list(dict.fromkeys(m["g"] for m in D));assert len(D)==len({m["id"] for m in D})
+    with tempfile.TemporaryDirectory() as tmp:
+        exe=Path(tmp)/"comp"
+        if not publish:subprocess.run([sys.argv[1],"-std=c++17","-O2","-Wall","-Wextra","-Werror",str(R.parent/"cpp/computational_research.cpp"),"-o",str(exe)],check=True)
+        total=coords=0
+        for g in groups:
+            if publish and g!=sys.argv[2]:continue
+            grid=list(csv.DictReader((R/f"computational-{g}-inputs.csv").open()));pos=0
+            for m in D:
+                if m["g"]!=g:continue
+                name=m["id"];result=R/f"computational-{name}-results.csv";saved=list(csv.DictReader(result.open())) if result.exists() else []
+                if saved:assert len(saved)==len(m["cases"])
+                for i,a in enumerate(m["cases"],1):
+                    try:
+                        row=grid[pos];pos+=1;assert row["method"]==name and int(row["case"])==i;same(list(map(float,row["inputs"].split())),a)
+                        v=compute(name,a);inv(name,a,v)
+                        if not publish:
+                            w=list(map(float,subprocess.check_output([str(exe),name,*map(str,a)],text=True).strip().split(",")));same(w,v);inv(name,a,w)
+                        if saved:
+                            row=saved[i-1];assert row["method"]==name and int(row["case"])==i;same(list(map(float,row["inputs"].split())),a);same(list(map(float,row["outputs"].split())),v)
+                        if publish:print("COMP_RESULT|"+json.dumps([name,i,a,v],separators=(",",":"),allow_nan=False),flush=True)
+                    except Exception as e:raise AssertionError((name,i,a,str(e))) from e
+                    total+=1;coords+=len(v)
+                if not publish:
+                    for args in ([],["nan"],["inf"],["0xgarbage"]):
+                        assert subprocess.run([str(exe),name,*args],capture_output=True).returncode!=0
+                    print(name,len(m["cases"]),"scenarios",flush=True)
+            assert pos==len(grid)
+        print(total,"scenarios",coords,"output coordinates")
+if __name__=="__main__":main()
