@@ -22,6 +22,18 @@ def res(d,b,r,x): return max(abs(dot(row,x)-v) for row,v in zip(dense(d,b),r))
 def fun(k,x): return [1,x*x,x**4,math.exp(x),math.sin(x)][k]
 def primitive(k,x): return [x,x**3/3,x**5/5,math.exp(x),-math.cos(x)][k]
 def deriv(k,x): return [0,2*x,4*x**3,math.exp(x),math.cos(x)][k]
+def pb_enum(p):
+    ck(all(0<=v<=1 for v in p));f=[0.]*(len(p)+1)
+    for bits in itertools.product((0,1),repeat=len(p)):f[sum(bits)]+=math.prod(v if b else 1-v for v,b in zip(p,bits))
+    return f
+def surv(a):
+    n=integer(a[0],1,200);ck(len(a)==1+2*n);t=a[1:1+n];d=a[1+n:];ck(min(t)>=0 and all(x in (0,1) for x in d));u=sorted(set(t));return u,[sum(x>=z for x in t) for z in u],[sum(v for x,v in zip(t,d) if x==z) for z in u]
+def Phi(x):return .5*math.erfc(-x/math.sqrt(2))
+def normal(x):return math.exp(-x*x/2)/math.sqrt(2*math.pi)
+def integrate(f,l,u):
+    if l>=u:return 0.
+    n=8192;h=(u-l)/n
+    return h/3*(f(l)+f(u)+math.fsum((4 if j%2 else 2)*f(l+j*h) for j in range(1,n)))
 def compute(name,a):
     ck(len(a)>0 and all(math.isfinite(v) and abs(v)<=1e9 for v in a))
     if name=="tridiagonal-ldlt":
@@ -104,4 +116,65 @@ def compute(name,a):
     if name=="bernoulli-ht-total":
         N=integer(a[0],1,100);ck(len(a)==1+3*N);y,p,z=[a[1+j*N:1+(j+1)*N] for j in range(3)];ck(all(0<w<=1 and i in (0,1) and (w<1 or i==1) for w,i in zip(p,z)));t=[u/w for u,w in zip(y,p)];v=[w*(u-s)**2+(1-w)*s*s for u,w,s in zip(t,p,y)]
         return [sum(y),dot(t,z),sum(v),sum(i*w/p0 for i,w,p0 in zip(z,v,p)),sum(z)]
+    if name=="finite-control-variate":
+        n=integer(a[0],2,100);ck(len(a)==1+3*n);p,x,y=[a[1+j*n:1+(j+1)*n] for j in range(3)];pmf(p);m=dot(p,x);v=dot(p,y);A=dot(p,[z*z for z in x])-m*m;B=dot(p,[z*z for z in y])-v*v;C=dot(p,[u*w for u,w in zip(x,y)])-m*v;ck(B>1e-12);W=max(0,A-C*C/B)
+        return [m,A,C/B,W,A-W]
+    if name=="finite-antithetic-efficiency":
+        n=integer(a[0],2,100);x=a[1:];ck(len(x)==n);m=sum(x)/n;v=sum((u-m)**2 for u in x)/n;c=sum((u-m)*(w-m) for u,w in zip(x,x[::-1]))/n;w=sum(((u+z)/2-m)**2 for u,z in zip(x,x[::-1]))/n;q=sum(((u+z)/2-m)**2 for u in x for z in x)/(n*n)
+        return [m,v,c,w,q,q-w]
+    if name=="finite-importance-proposal":
+        n=integer(a[0],1,100);ck(len(a)==1+3*n);p,q,f=[a[1+j*n:1+(j+1)*n] for j in range(3)];pmf(p);pmf(q);ck(min(q)>0);m=dot(p,f);r=[u/v for u,v in zip(p,q)];v=dot(p,[z*z for z in f])-m*m;w=dot(q,[(u*z)**2 for u,z in zip(r,f)])-m*m;s=dot(p,[abs(z) for z in f]);e=dot(q,[u*u for u in r])
+        return [m,max(0,v),max(0,w),max(0,s*s-m*m),e,1/e]
+    if name=="stratified-mc-variance":
+        H=integer(a[0],2,20);ck(len(a)==1+4*H);w,m,v,n=[a[1+j*H:1+(j+1)*H] for j in range(4)];pmf(w);ck(min(w)>0 and min(v)>0);n=[integer(x,1,10000) for x in n];M=dot(w,m);V=dot(w,v);B=dot(w,[x*x for x in m])-M*M;N=sum(n);s=sum(p*p*u/k for p,u,k in zip(w,v,n));q=dot(w,[math.sqrt(x) for x in v])**2/N
+        return [M,V,B,(V+B)/N,s,(V+B)/N-s,q]
+    if name=="heterogeneous-default-count":
+        n=integer(a[0],1,16);p=a[1:];ck(len(p)==n);f=pb_enum(p);m=sum(i*v for i,v in enumerate(f));v=sum((i-m)**2*w for i,w in enumerate(f))
+        return f+[m,v,sum(f)]
+    if name=="default-tail-attribution":
+        n=integer(a[0],1,16);k=integer(a[1],1,n);p=a[2:];ck(len(p)==n and all(0<v<1 for v in p));q=0.;x=[0.]*n;M=0.
+        for b in itertools.product((0,1),repeat=n):
+         c=sum(b)
+         if c>=k:
+          w=math.prod(v if z else 1-v for v,z in zip(p,b));q+=w;M+=c*w
+          for i,z in enumerate(b):x[i]+=z*w
+        ck(q>1e-14)
+        return [q]+[u/q for u in x]+[M/q,sum(p)]
+    if name=="beta-binomial-default-mixture":
+        ck(len(a)==3);n=integer(a[0],1,100);u,v=a[1:];ck(.2<=u<=100 and .2<=v<=100);B=lambda x,y:math.lgamma(x)+math.lgamma(y)-math.lgamma(x+y);f=[math.exp(math.log(math.comb(n,k))+B(u+k,v+n-k)-B(u,v)) for k in range(n+1)];s=sum(f);f=[v/s for v in f];m=sum(i*v for i,v in enumerate(f));w=sum((i-m)**2*v for i,v in enumerate(f));p=u/(u+v)
+        return f+[m,w,n*p*(1-p),1/(u+v+1),sum(f)]
+    if name=="two-regime-default-count":
+        n=integer(a[0],1,12);k=integer(a[1],1,n);w=a[2];ck(len(a)==3+2*n and 0<=w<=1);p=a[3:3+n];q=a[3+n:];f=pb_enum(p);g=pb_enum(q);r=[w*u+(1-w)*v for u,v in zip(p,q)];h=pb_enum(r);z=[w*u+(1-w)*v for u,v in zip(f,g)];M=sum(r);V=w*sum(u*(1-u) for u in p)+(1-w)*sum(u*(1-u) for u in q);B=w*(1-w)*(sum(p)-sum(q))**2
+        return z+h+[sum(z[k:]),sum(h[k:]),M,V+B,sum(u*(1-u) for u in r),B]
+    if name=="kaplan-meier-greenwood":
+        t,y,d=surv(a);S=[];W=[]
+        for i in range(len(t)):
+         s=math.prod(1-b/u for u,b in zip(y[:i+1],d[:i+1]));z=sum(b/(u*(u-b)) for u,b in zip(y[:i+1],d[:i+1]) if u>b)
+         S.append(s);W.append(s*s*z if s else 0.)
+        return [len(t)]+t+y+d+S+W
+    if name=="nelson-aalen-hazard":
+        t,y,d=surv(a);r=[v/u for u,v in zip(y,d)];H=list(itertools.accumulate(r));W=list(itertools.accumulate(v/u**2 for u,v in zip(y,d)));S=[math.prod(1-v for v in r[:i+1]) for i in range(len(r))]
+        return [len(t)]+t+H+W+[math.exp(-x) for x in H]+S
+    if name=="restricted-mean-survival":
+        T=a[0];t,y,d=surv(a[1:]);ck(0<=T<=t[-1]);cuts=sorted(set([0,T]+[x for x in t if x<T]));S=lambda z:math.prod(1-v/u for x,u,v in zip(t,y,d) if x<=z);E=lambda z:math.exp(-sum(v/u for x,u,v in zip(t,y,d) if x<=z));M=sum((v-u)*S((u+v)/2) for u,v in zip(cuts,cuts[1:]));N=sum((v-u)*E((u+v)/2) for u,v in zip(cuts,cuts[1:]))
+        return [M,N,S(T),E(T)]
+    if name=="two-sample-logrank":
+        n=integer(a[0],2,200);ck(len(a)==1+3*n);t,d,g=[a[1+j*n:1+(j+1)*n] for j in range(3)];ck(min(t)>=0 and all(x in (0,1) for x in d+g) and 0<sum(g)<n);O=E=V=0.
+        for u in sorted(set(t)):
+         r=[i for i,x in enumerate(t) if x>=u];z=[i for i,x in enumerate(t) if x==u and d[i]];Y=len(r);Y1=sum(g[i] for i in r);D=len(z);O+=sum(g[i] for i in z);p=Y1/Y;E+=D*p
+         if Y>1: V+=D*p*(1-p)*(Y-D)/(Y-1)
+        ck(V>1e-12)
+        return [O,E,O-E,V,(O-E)**2/V]
+    if name=="bridge-crossing-probability":
+        ck(len(a)==4);x,y,s,t=a;ck(abs(x)<=3 and abs(y)<=3 and .05<=s<=2 and .01<=t<=5);z=-2*x*y/(s*s*t) if min(x,y)>0 else 0
+        return [math.exp(z),-math.expm1(z),z]
+    if name=="bridge-path-payoff":
+        n=integer(a[0],1,200);s,T,D,K=a[1:5];x=a[5:];ck(len(x)==n+1 and .05<=s<=2 and .01<=T<=5 and 0<D<=1 and K>=0 and max(map(abs,x))<=3);disc=float(min(x)>0);p=math.exp(sum(math.log(-math.expm1(-2*u*v*n/(s*s*T))) for u,v in zip(x,x[1:]))) if disc else 0.;v=D*max(0,math.exp(x[-1])-K)
+        return [disc,p,v,v*p,v*(1-p),v*(disc-p)]
+    if name=="drifted-first-passage":
+        ck(len(a)==4);x,m,s,T=a;ck(0<x<=2 and abs(m)<=.3 and .15<=s<=1 and .1<=T<=3);v=s*math.sqrt(T);mu=x+m*T;lo=max(-12.,-mu/v);p=Phi(mu/v);S=integrate(lambda z:normal(z)*(-math.expm1(-2*x*max(0,mu+v*z)/(s*s*T))),lo,12.)
+        return [S,1-S,p,p-S]
+    if name=="down-out-call-reflection":
+        ck(len(a)==6);x,K,r,q,s,T=a;ck(0<x<=1 and 1<=K<=3 and 0<=r<=.1 and 0<=q<=.1 and .15<=s<=1 and .1<=T<=2);m=x+(r-q-s*s/2)*T;v=s*math.sqrt(T);lo=max(-12.,(math.log(K)-m)/v);D=math.exp(-r*T);f=lambda z:normal(z)*max(0,math.exp(m+v*z)-K);C=D*integrate(f,lo,12.);O=D*integrate(lambda z:f(z)*(-math.expm1(-2*x*max(0,m+v*z)/(s*s*T))),lo,12.)
+        return [C,O,C-O,0.]
     raise ValueError('unknown model')

@@ -31,6 +31,28 @@ def inv(name,a,b):
         H=int(a[0]);close(sum(b[:H]),a[1]);le(0,b[-1]);le(0,b[-2])
     elif name=="hansen-hurwitz-exact":close(b[1]/a[1],b[2]);close(b[3]-b[2],b[4])
     elif name=="bernoulli-ht-total":le(0,b[2]);le(0,b[3]);close(b[4],sum(a[1+2*int(a[0]):]))
+    elif name=="finite-control-variate":le(0,b[3]);le(b[3],b[1]);close(b[1]-b[3],b[4])
+    elif name=="finite-antithetic-efficiency":close(b[3],(b[1]+b[2])/2);close(b[4],b[1]/2);close(b[4]-b[3],b[5])
+    elif name=="finite-importance-proposal":le(b[3],b[2]);le(0,b[1]);le(1,b[4]);close(b[4]*b[5],1)
+    elif name=="stratified-mc-variance":le(b[6],b[4]);close(b[3]-b[4],b[5])
+    elif name=="heterogeneous-default-count":
+        n=int(a[0]);close(sum(b[:n+1]),1);close(b[-3],sum(a[1:]));close(b[-2],sum(p*(1-p) for p in a[1:]))
+    elif name=="default-tail-attribution":
+        n=int(a[0]);close(sum(b[1:n+1]),b[-2]);le(a[1],b[-2]);le(b[-2],n)
+    elif name=="beta-binomial-default-mixture":
+        n=int(a[0]);close(sum(b[:n+1]),1);close(b[-4],b[-3]*(1+(n-1)*b[-2]))
+    elif name=="two-regime-default-count":
+        n=int(a[0]);close(sum(b[:n+1]),1);close(sum(b[n+1:2*n+2]),1);close(b[-6],sum(b[int(a[1]):n+1]));close(b[-5],sum(b[n+1+int(a[1]):2*n+2]))
+    elif name=="kaplan-meier-greenwood":
+        k=int(b[0]);s=b[1+3*k:1+4*k];assert all(x>=y-1e-8 for x,y in zip(s,s[1:]));le(0,min(s));le(max(s),1)
+    elif name=="nelson-aalen-hazard":
+        k=int(b[0]);assert all(u>=v-1e-8 for u,v in zip(b[1+3*k:1+4*k],b[1+4*k:1+5*k]))
+    elif name=="restricted-mean-survival":le(0,b[0]);le(b[0],b[1]);le(b[1],a[0]);le(b[2],b[3])
+    elif name=="two-sample-logrank":close(b[2],b[0]-b[1]);close(b[4],b[2]**2/b[3])
+    elif name=="bridge-crossing-probability":close(b[0]+b[1],1)
+    elif name=="bridge-path-payoff":le(b[1],b[0]);close(b[3]+b[4],b[2]);le(0,b[5])
+    elif name=="drifted-first-passage":close(b[0]+b[1],1);close(b[3],b[2]-b[0]);le(0,b[3])
+    elif name=="down-out-call-reflection":close(b[1]+b[2],b[0]);le(0,b[1]);le(0,b[2])
     else: raise AssertionError(name)
 def main():
     publish=len(sys.argv)==3 and sys.argv[1]=="--publish"

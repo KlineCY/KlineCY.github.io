@@ -24,6 +24,10 @@ V ldlt(const Tri& t){V d=t.d,x=t.r;for(int i=1;i<t.n;i++){double q=t.b[i-1]/d[i-
 double fun(int k,double x){switch(k){case 0:return 1;case 1:return x*x;case 2:return x*x*x*x;case 3:return std::exp(x);default:return std::sin(x);}}
 double primitive(int k,double x){switch(k){case 0:return x;case 1:return x*x*x/3;case 2:return std::pow(x,5)/5;case 3:return std::exp(x);default:return -std::cos(x);}}
 double deriv(int k,double x){switch(k){case 0:return 0;case 1:return 2*x;case 2:return 4*x*x*x;case 3:return std::exp(x);default:return std::cos(x);}}
+V pb(const V& p){V f(p.size()+1);f[0]=1;int i=0;for(double x:p){ck(x>=0&&x<=1);i++;for(int j=i;j>=0;j--)f[j]=(1-x)*f[j]+(j?x*f[j-1]:0);}return f;}
+struct Survival{V t,y,d;};
+Survival surv(const V& a){ck(!a.empty());int n=integer(a[0],1,200);ck(a.size()==1+2u*n);std::vector<int> ix(n);std::iota(ix.begin(),ix.end(),0);for(int i=0;i<n;i++){ck(a[1+i]>=0);integer(a[1+n+i],0,1);}std::sort(ix.begin(),ix.end(),[&](int i,int j){return a[1+i]<a[1+j];});Survival o;double Y=n;for(int i=0;i<n;){int j=i;double d=0,t=a[1+ix[i]];while(j<n&&a[1+ix[j]]==t)d+=a[1+n+ix[j++]];o.t.push_back(t);o.y.push_back(Y);o.d.push_back(d);Y-=j-i;i=j;}return o;}
+double Phi(double x){return .5*std::erfc(-x/std::sqrt(2.));}
 V compute(const std::string& name,const V& a){
 ck(!a.empty());
 if(name=="tridiagonal-ldlt"){
@@ -89,6 +93,54 @@ int N=integer(a[0],1,100),m=integer(a[1],1,10000);ck(a.size()==2+2u*N);V y(a.beg
 if(name=="bernoulli-ht-total"){
 ck(a.size()>=1);
 int N=integer(a[0],1,100);ck(a.size()==1+3u*N);double T=0,H=0,V=0,W=0,m=0;for(int i=0;i<N;i++){double y=a[1+i],p=a[1+N+i];int z=integer(a[1+2*N+i],0,1);ck(p>0&&p<=1&&(p<1||z));T+=y;H+=z*y/p;V+=(1-p)*y*y/p;W+=z*(1-p)*sq(y/p);m+=z;}return {T,H,V,W,m};
+}
+if(name=="finite-control-variate"){
+int n=integer(a[0],2,100);ck(a.size()==1+3u*n);V p(a.begin()+1,a.begin()+1+n),x(a.begin()+1+n,a.begin()+1+2*n),y(a.begin()+1+2*n,a.end());pmf(p);double m=dot(p,x),v=dot(p,y),A=0,B=0,C=0;for(int i=0;i<n;i++){A+=p[i]*sq(x[i]-m);B+=p[i]*sq(y[i]-v);C+=p[i]*(x[i]-m)*(y[i]-v);}ck(B>1e-12);double q=C/B,W=0;for(int i=0;i<n;i++)W+=p[i]*sq(x[i]-m-q*(y[i]-v));return {m,A,q,W,A-W};
+}
+if(name=="finite-antithetic-efficiency"){
+int n=integer(a[0],2,100);ck(a.size()==1u+n);V x(a.begin()+1,a.end());double m=sum(x)/n,v=0,c=0,w=0;for(int i=0;i<n;i++){v+=sq(x[i]-m)/n;c+=(x[i]-m)*(x[n-1-i]-m)/n;w+=sq((x[i]+x[n-1-i])/2-m)/n;}return {m,v,c,w,v/2,v/2-w};
+}
+if(name=="finite-importance-proposal"){
+int n=integer(a[0],1,100);ck(a.size()==1+3u*n);V p(a.begin()+1,a.begin()+1+n),q(a.begin()+1+n,a.begin()+1+2*n),f(a.begin()+1+2*n,a.end());pmf(p);pmf(q);double m=dot(p,f),v=0,w=0,z=0,e=0;for(int i=0;i<n;i++){ck(q[i]>0);double r=p[i]/q[i];v+=p[i]*sq(f[i]-m);w+=q[i]*sq(r*f[i]-m);z+=p[i]*std::abs(f[i]);e+=q[i]*r*r;}return {m,v,w,std::max(0.,z*z-m*m),e,1/e};
+}
+if(name=="stratified-mc-variance"){
+int H=integer(a[0],2,20);ck(a.size()==1+4u*H);V w(a.begin()+1,a.begin()+1+H),m(a.begin()+1+H,a.begin()+1+2*H);pmf(w);double M=dot(w,m),v=0,b=0,s=0,c=0,N=0;for(int i=0;i<H;i++){double u=a[1+2*H+i],n=integer(a[1+3*H+i],1,10000);ck(w[i]>0&&u>0);v+=w[i]*u;b+=w[i]*sq(m[i]-M);s+=w[i]*w[i]*u/n;c+=w[i]*std::sqrt(u);N+=n;}return {M,v,b,(v+b)/N,s,(v+b)/N-s,c*c/N};
+}
+if(name=="heterogeneous-default-count"){
+int n=integer(a[0],1,16);ck(a.size()==1u+n);V p(a.begin()+1,a.end()),f=pb(p);double m=0,v=0;for(double x:p){m+=x;v+=x*(1-x);}return pack(f,{m,v,sum(f)});
+}
+if(name=="default-tail-attribution"){
+ck(a.size()>=2);int n=integer(a[0],1,16),k=integer(a[1],1,n);ck(a.size()==2u+n);V p(a.begin()+2,a.end());for(double x:p)ck(x>0&&x<1);auto f=pb(p);double q=std::accumulate(f.begin()+k,f.end(),0.);ck(q>1e-14);V x;for(int i=0;i<n;i++){V r=p;r.erase(r.begin()+i);auto g=pb(r);x.push_back(p[i]*std::accumulate(g.begin()+k-1,g.end(),0.)/q);}double M=0;for(int i=k;i<=n;i++)M+=i*f[i]/q;return pack(pack(V{q},x),{M,sum(p)});
+}
+if(name=="beta-binomial-default-mixture"){
+ck(a.size()==3);int n=integer(a[0],1,100);double u=a[1],v=a[2];ck(u>=.2&&u<=100&&v>=.2&&v<=100);V f(n+1);f[0]=std::exp(std::lgamma(v+n)-std::lgamma(v)+std::lgamma(u+v)-std::lgamma(u+v+n));for(int i=0;i<n;i++)f[i+1]=f[i]*(n-i)/(i+1)*(u+i)/(v+n-i-1);double z=sum(f);for(double& x:f)x/=z;double p=u/(u+v),r=1/(u+v+1),w=n*p*(1-p);return pack(f,{n*p,w*(1+(n-1)*r),w,r,sum(f)});
+}
+if(name=="two-regime-default-count"){
+ck(a.size()>=3);int n=integer(a[0],1,12),k=integer(a[1],1,n);double w=a[2];ck(w>=0&&w<=1&&a.size()==3+2u*n);V p(a.begin()+3,a.begin()+3+n),q(a.begin()+3+n,a.end()),r(n);auto f=pb(p),g=pb(q);for(int i=0;i<n;i++)r[i]=w*p[i]+(1-w)*q[i];auto h=pb(r);V z(n+1);double T=0,U=0,M=sum(r),V=0,W=0;for(int i=0;i<=n;i++){z[i]=w*f[i]+(1-w)*g[i];V+=z[i]*sq(i-M);W+=h[i]*sq(i-M);if(i>=k){T+=z[i];U+=h[i];}}return pack(pack(z,h),{T,U,M,V,W,w*(1-w)*sq(sum(p)-sum(q))});
+}
+if(name=="kaplan-meier-greenwood"){
+auto v=surv(a);double s=1,z=0;V S,W;for(size_t i=0;i<v.t.size();i++){double Y=v.y[i],d=v.d[i];s*=1-d/Y;if(d<Y)z+=d/(Y*(Y-d));S.push_back(s);W.push_back(s==0?0:s*s*z);}return pack(pack(pack(pack(pack(V{double(v.t.size())},v.t),v.y),v.d),S),W);
+}
+if(name=="nelson-aalen-hazard"){
+auto v=surv(a);double h=0,z=0,s=1;V H,W,E,S;for(size_t i=0;i<v.t.size();i++){h+=v.d[i]/v.y[i];z+=v.d[i]/sq(v.y[i]);s*=1-v.d[i]/v.y[i];H.push_back(h);W.push_back(z);E.push_back(std::exp(-h));S.push_back(s);}return pack(pack(pack(pack(pack(V{double(v.t.size())},v.t),H),W),E),S);
+}
+if(name=="restricted-mean-survival"){
+ck(a.size()>=2);V b(a.begin()+1,a.end());auto v=surv(b);double T=a[0],last=0,s=1,h=0,M=0,N=0;ck(T>=0&&T<=v.t.back());for(size_t i=0;i<v.t.size();i++){double t=v.t[i];if(t>T)break;M+=(t-last)*s;N+=(t-last)*std::exp(-h);s*=1-v.d[i]/v.y[i];h+=v.d[i]/v.y[i];last=t;}M+=(T-last)*s;N+=(T-last)*std::exp(-h);return {M,N,s,std::exp(-h)};
+}
+if(name=="two-sample-logrank"){
+int n=integer(a[0],2,200);ck(a.size()==1+3u*n);std::vector<int> ix(n);std::iota(ix.begin(),ix.end(),0);double Y=n,Y1=0,O=0,E=0,V=0;for(int i=0;i<n;i++){ck(a[1+i]>=0);integer(a[1+n+i],0,1);Y1+=integer(a[1+2*n+i],0,1);}ck(Y1>0&&Y1<n);std::sort(ix.begin(),ix.end(),[&](int i,int j){return a[1+i]<a[1+j];});for(int i=0;i<n;){int j=i;double d=0,d1=0,c1=0;while(j<n&&a[1+ix[j]]==a[1+ix[i]]){int z=ix[j++];double e=a[1+n+z],g=a[1+2*n+z];d+=e;d1+=e*g;c1+=g;}O+=d1;E+=Y1*d/Y;if(Y>1)V+=Y1*(Y-Y1)*d*(Y-d)/(Y*Y*(Y-1));Y-=j-i;Y1-=c1;i=j;}ck(V>1e-12);return {O,E,O-E,V,sq(O-E)/V};
+}
+if(name=="bridge-crossing-probability"){
+ck(a.size()==4);double x=a[0],y=a[1],s=a[2],t=a[3];ck(std::abs(x)<=3&&std::abs(y)<=3&&s>=.05&&s<=2&&t>=.01&&t<=5);double z=x>0&&y>0?-2*x*y/(s*s*t):0;return {std::exp(z),-std::expm1(z),z};
+}
+if(name=="bridge-path-payoff"){
+ck(a.size()>=5);int n=integer(a[0],1,200);double s=a[1],T=a[2],D=a[3],K=a[4];ck(s>=.05&&s<=2&&T>=.01&&T<=5&&D>0&&D<=1&&K>=0&&a.size()==6u+n);double p=1,disc=1;for(int i=0;i<=n;i++){ck(std::abs(a[5+i])<=3);if(a[5+i]<=0)disc=0;}if(disc)for(int i=0;i<n;i++)p*= -std::expm1(-2*a[5+i]*a[6+i]*n/(s*s*T));else p=0;double v=D*std::max(0.,std::exp(a[5+n])-K);return {disc,p,v,v*p,v*(1-p),v*(disc-p)};
+}
+if(name=="drifted-first-passage"){
+ck(a.size()==4);double x=a[0],m=a[1],s=a[2],T=a[3];ck(x>0&&x<=2&&std::abs(m)<=.3&&s>=.15&&s<=1&&T>=.1&&T<=3);double v=s*std::sqrt(T),p=Phi((x+m*T)/v),q=std::exp(-2*m*x/(s*s))*Phi((-x+m*T)/v),S=std::clamp(p-q,0.,1.);return {S,1-S,p,p-S};
+}
+if(name=="down-out-call-reflection"){
+ck(a.size()==6);double x=a[0],K=a[1],r=a[2],q=a[3],s=a[4],T=a[5];ck(x>0&&x<=1&&K>=1&&K<=3&&r>=0&&r<=.1&&q>=0&&q<=.1&&s>=.15&&s<=1&&T>=.1&&T<=2);double m=r-q-s*s/2,v=s*std::sqrt(T),z=std::log(K),D=std::exp(-r*T);auto J=[&](double u){return std::exp(u+v*v/2)*Phi((u+v*v-z)/v)-K*Phi((u-z)/v);};double C=std::max(0.,D*J(x+m*T)),O=std::clamp(C-D*std::exp(-2*m*x/(s*s))*J(-x+m*T),0.,C);return {C,O,C-O,C-O-(C-O)};
 }
 throw std::invalid_argument("unknown model");
 }
