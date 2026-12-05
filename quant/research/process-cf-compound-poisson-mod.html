@@ -1,0 +1,38 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>复合Poisson的特征函数模分布及截断误差｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>复合Poisson的特征函数模分布及截断误差</h1><p><a href="process-research.html">随机过程、分布运输与稳健推断</a>　<a href="./">策略研究</a></p></header><section><p><a href="process-characteristic.html">特征函数、离散反演与分布辨识</a>　<a href="process-results.html?study=cf-compound-poisson-mod">数值研究</a></p><h2>模型与定义域</h2><p>输入：lambda、n、K、n个整数严重度、n个概率。</p><p>输出：0至K−1的总损失模概率、质量总和、最大虚部残差、理论均值与方差。</p><p>0≤lambda≤10；1≤n≤20；2≤K≤64；严重度0至100；质量和1。</p></section><section><h2>数学推导</h2><div class="equation">$$\varphi_L(t)=\exp\{\lambda[\varphi_X(t)-1]\},\quad E[L]=\lambda E[X],\quad\operatorname{Var}(L)=\lambda E[X^2]$$</div><p>条件于事件数，独立严重度和的特征函数是单次严重度特征函数的整数次幂；对Poisson概率求和得到指数形式。原生在K个单位根频率处计算复指数并逆变换。参考对事件数从0至100逐项混合循环卷积，lambda≤10时被省略的Poisson尾概率极小。均值和方差是原始损失的理论矩，不是模折叠变量的矩。</p><div class="equation">$$P(L\bmod K=r)=e^{-\lambda}\sum_{j=0}^\infty\frac{\lambda^j}{j!}P((X_1+\cdots+X_j)\bmod K=r)$$</div><p>可以观察概率反演在高强度与粗格点下的折叠，但不能以模分布计算真实高分位损失。实际聚合风险研究应独立控制有限网格和尾部误差。</p></section><section><h2>算法与独立参考</h2><h3>C++17核心</h3><pre><code>check(a.size()&gt;=3);double l=a[0];int n=integer(a[1],1,20),K=integer(a[2],2,64);check(l&gt;=0&amp;&amp;l&lt;=10&amp;&amp;a.size()==3+2u*n);V p(a.begin()+3+n,a.end());pmf(p);double M=0,Vr=0;std::vector&lt;int&gt;x;for(int i=0;i&lt;n;i++){int v=integer(a[3+i],0,100);x.push_back(v);M+=l*v*p[i];Vr+=l*v*v*p[i];}std::vector&lt;std::complex&lt;double&gt;&gt;z(K);for(int k=0;k&lt;K;k++){std::complex&lt;double&gt;v=0;for(int i=0;i&lt;n;i++){double w=2*pi()*k*(x[i]%K)/K;v+=p[i]*std::complex&lt;double&gt;(std::cos(w),std::sin(w));}z[k]=std::exp(l*(v-1.0));}V o;double S=0,I=0;for(int r=0;r&lt;K;r++){std::complex&lt;double&gt;v=0;for(int k=0;k&lt;K;k++){double w=-2*pi()*k*r/K;v+=z[k]*std::complex&lt;double&gt;(std::cos(w),std::sin(w));}v/=K;double q=std::max(0.0,v.real());o.push_back(q);S+=q;I=std::max(I,std::abs(v.imag()));}o.insert(o.end(),{S,I,M,Vr});return o;</code></pre><h3>Python参考</h3><pre><code>need(len(a)&gt;=3);l=a[0];n=integer(a[1],1,20);K=integer(a[2],2,64);need(0&lt;=l&lt;=10 and len(a)==3+2*n);x=[integer(v,0,100) for v in a[3:3+n]];p=a[3+n:];pmf(p);v=[1.]+[0.]*(K-1);w=math.exp(-l);o=[w*z for z in v]
+for j in range(1,101):
+ v=[sum(q*v[(r-s)%K] for s,q in zip(x,p)) for r in range(K)];w*=l/j;o=[u+w*z for u,z in zip(o,v)]
+return o+[sum(o),0,l*sum(v*q for v,q in zip(x,p)),l*sum(v*v*q for v,q in zip(x,p))]</code></pre><p><a href="../cpp/process_research.cpp" download>完整C++17源码</a>　<a href="process_research.py" download>完整Python参考</a>。</p></section><section><h2>参数实验</h2><p>接口名：<code>cf-compound-poisson-mod</code>。35组确定性合成情景。</p><table><thead><tr><th>案例</th><th>参数</th></tr></thead><tbody><tr><td>1</td><td><code>0 3 4 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>2</td><td><code>0 3 8 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>3</td><td><code>0 3 16 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>4</td><td><code>0 3 32 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>5</td><td><code>0 3 64 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>6</td><td><code>0.1 3 4 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>7</td><td><code>0.1 3 8 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>8</td><td><code>0.1 3 16 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>9</td><td><code>0.1 3 32 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>10</td><td><code>0.1 3 64 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>11</td><td><code>0.5 3 4 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>12</td><td><code>0.5 3 8 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>13</td><td><code>0.5 3 16 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>14</td><td><code>0.5 3 32 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>15</td><td><code>0.5 3 64 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>16</td><td><code>1 3 4 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>17</td><td><code>1 3 8 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>18</td><td><code>1 3 16 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>19</td><td><code>1 3 32 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>20</td><td><code>1 3 64 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>21</td><td><code>2 3 4 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>22</td><td><code>2 3 8 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>23</td><td><code>2 3 16 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>24</td><td><code>2 3 32 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>25</td><td><code>2 3 64 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>26</td><td><code>5 3 4 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>27</td><td><code>5 3 8 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>28</td><td><code>5 3 16 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>29</td><td><code>5 3 32 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>30</td><td><code>5 3 64 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>31</td><td><code>10 3 4 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>32</td><td><code>10 3 8 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>33</td><td><code>10 3 16 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>34</td><td><code>10 3 32 0 1 5 0.2 0.5 0.3</code></td></tr>
+<tr><td>35</td><td><code>10 3 64 0 1 5 0.2 0.5 0.3</code></td></tr></tbody></table><p><a href="process-grid-characteristic.csv" download>本领域输入网格</a></p></section><section><h2>参考资料</h2><p><a href="https://ocw.mit.edu/courses/18-175-theory-of-probability-spring-2014/pages/lecture-notes/">MIT 18.175：概率论与特征函数</a>。以上推导以明确模型假设为依据。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

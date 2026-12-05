@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>工具直接效应限制下的结构系数敏感性｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>工具直接效应限制下的结构系数敏感性</h1><p><a href="process-research.html">随机过程、分布运输与稳健推断</a>　<a href="./">策略研究</a></p></header><section><p><a href="process-weakiv.html">弱识别、工具变量与矩条件稳健推断</a>　<a href="process-results.html?study=iv-direct-effect-bound">数值研究</a></p><h2>模型与定义域</h2><p>输入：Y约化式斜率rY、X约化式斜率rX、工具直接效应下上界dL,dU。</p><p>输出：基准排除限制下比率、结构效应下上界、区间宽度、单位直接效应敏感度。</p><p>|rX|>1e−8；dL≤dU；输入均为固定约化式摘要。</p></section><section><h2>数学推导</h2><div class="equation">$$r_Y=\beta r_X+\delta,\quad \delta\in[d_L,d_U]$$</div><p>排除限制相当于直接效应delta为零。若只限制直接效应的范围，则每个可行delta对应一个结构系数；该映射是仿射函数，其极值在端点实现，rX的符号决定区间方向。弱第一阶段放大任意直接效应偏差的影响。参考先计算中心与半宽，再构造区间。</p><div class="equation">$$\beta(\delta)=(r_Y-\delta)/r_X,\quad \frac{d\beta}{d\delta}=-1/r_X$$</div><p>此为固定约化式摘要下的识别敏感性区间，未包含估计误差，也不是统计置信集合。仅有强第一阶段不能证明直接效应足够小；直接效应界应由制度或机制证据约束。</p></section><section><h2>算法与独立参考</h2><h3>C++17核心</h3><pre><code>check(a.size()==4&amp;&amp;std::abs(a[1])&gt;1e-8&amp;&amp;a[2]&lt;=a[3]);double b=a[0]/a[1],x=(a[0]-a[2])/a[1],y=(a[0]-a[3])/a[1];return {b,std::min(x,y),std::max(x,y),std::abs(x-y),-1/a[1]};</code></pre><h3>Python参考</h3><pre><code>need(len(a)==4);y,x,l,u=a;need(abs(x)&gt;1e-8 and l&lt;=u);b=y/x;m=(y-(l+u)/2)/x;w=(u-l)/(2*abs(x))
+return [b,m-w,m+w,2*w,-1/x]</code></pre><p><a href="../cpp/process_research.cpp" download>完整C++17源码</a>　<a href="process_research.py" download>完整Python参考</a>。</p></section><section><h2>参数实验</h2><p>接口名：<code>iv-direct-effect-bound</code>。32组确定性合成情景。</p><table><thead><tr><th>案例</th><th>参数</th></tr></thead><tbody><tr><td>1</td><td><code>0.3 -2 0 0</code></td></tr>
+<tr><td>2</td><td><code>0.3 -2 -0.05 0.1</code></td></tr>
+<tr><td>3</td><td><code>0.3 -2 -0.2 0.4</code></td></tr>
+<tr><td>4</td><td><code>0.3 -2 -0.5 1</code></td></tr>
+<tr><td>5</td><td><code>0.3 -1 0 0</code></td></tr>
+<tr><td>6</td><td><code>0.3 -1 -0.05 0.1</code></td></tr>
+<tr><td>7</td><td><code>0.3 -1 -0.2 0.4</code></td></tr>
+<tr><td>8</td><td><code>0.3 -1 -0.5 1</code></td></tr>
+<tr><td>9</td><td><code>0.3 -0.3 0 0</code></td></tr>
+<tr><td>10</td><td><code>0.3 -0.3 -0.05 0.1</code></td></tr>
+<tr><td>11</td><td><code>0.3 -0.3 -0.2 0.4</code></td></tr>
+<tr><td>12</td><td><code>0.3 -0.3 -0.5 1</code></td></tr>
+<tr><td>13</td><td><code>0.3 -0.05 0 0</code></td></tr>
+<tr><td>14</td><td><code>0.3 -0.05 -0.05 0.1</code></td></tr>
+<tr><td>15</td><td><code>0.3 -0.05 -0.2 0.4</code></td></tr>
+<tr><td>16</td><td><code>0.3 -0.05 -0.5 1</code></td></tr>
+<tr><td>17</td><td><code>0.3 0.05 0 0</code></td></tr>
+<tr><td>18</td><td><code>0.3 0.05 -0.05 0.1</code></td></tr>
+<tr><td>19</td><td><code>0.3 0.05 -0.2 0.4</code></td></tr>
+<tr><td>20</td><td><code>0.3 0.05 -0.5 1</code></td></tr>
+<tr><td>21</td><td><code>0.3 0.3 0 0</code></td></tr>
+<tr><td>22</td><td><code>0.3 0.3 -0.05 0.1</code></td></tr>
+<tr><td>23</td><td><code>0.3 0.3 -0.2 0.4</code></td></tr>
+<tr><td>24</td><td><code>0.3 0.3 -0.5 1</code></td></tr>
+<tr><td>25</td><td><code>0.3 1 0 0</code></td></tr>
+<tr><td>26</td><td><code>0.3 1 -0.05 0.1</code></td></tr>
+<tr><td>27</td><td><code>0.3 1 -0.2 0.4</code></td></tr>
+<tr><td>28</td><td><code>0.3 1 -0.5 1</code></td></tr>
+<tr><td>29</td><td><code>0.3 2 0 0</code></td></tr>
+<tr><td>30</td><td><code>0.3 2 -0.05 0.1</code></td></tr>
+<tr><td>31</td><td><code>0.3 2 -0.2 0.4</code></td></tr>
+<tr><td>32</td><td><code>0.3 2 -0.5 1</code></td></tr></tbody></table><p><a href="process-grid-weakiv.csv" download>本领域输入网格</a></p></section><section><h2>参考资料</h2><p><a href="https://academic.oup.com/ectj/article/17/2/S39/5056440">Davidson与MacKinnon：反演Anderson–Rubin检验的置信集合</a>。以上推导以明确模型假设为依据。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

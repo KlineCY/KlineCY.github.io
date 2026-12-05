@@ -82,6 +82,7 @@
       '<a class="q-menu-link" href="'+route("research")+'structured-cashflow.html">抵押贷款证券与结构化现金流</a>'+
       '<a class="q-menu-link" href="'+route("research")+'distribution-funding.html">分布风险与跨市场定价</a>'+
       '<a class="q-menu-link" href="'+route("research")+'conditional-research.html">条件分布、资产定价与研究识别</a>'+
+      '<a class="q-menu-link" href="'+route("research")+'process-research.html">随机过程、分布运输与稳健推断</a>'+
       '<a class="q-menu-link" href="'+route("research")+'finite-state-research.html">有限状态与动态研究</a>'+
       '<a class="q-menu-link" href="'+route("research")+'continuous-research.html">连续状态与数值金融研究</a>'+
       '<a class="q-menu-link" href="'+route("research")+'advanced-research.html">高级模型研究与数值实验</a>'+

@@ -1,0 +1,66 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>有限期限SPRT的精确停止概率与样本量｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>有限期限SPRT的精确停止概率与样本量</h1><p><a href="process-research.html">随机过程、分布运输与稳健推断</a>　<a href="./">策略研究</a></p></header><section><p><a href="process-sequential.html">序贯假设检验、证据过程与时间一致推断</a>　<a href="process-results.html?study=sprt-finite-crossing">数值研究</a></p><h2>模型与定义域</h2><p>输入：零假设p0、备择p1、真实事件概率p、log下上阈值L,U、最大观测数N。</p><p>输出：下阈值停止概率、上阈值停止概率、未停止概率、期望截断样本量、1至N期各自首次停止概率。</p><p>三概率均在(0,1)；p0≠p1；L<0<U；1≤N≤16。</p></section><section><h2>数学推导</h2><div class="equation">$$m_{t,k}=\Pr(S_j\in(L,U),\,j\le t,\ \sum_{i\le t}Y_i=k)$$</div><p>在给定t和成功数k时，累计log LR完全确定，因此只需递推尚未停止的概率格点。由每个格点分别转移成功和失败质量；触及边界的质量移至对应吸收账本，剩余质量继续下一期。期望样本量由每期仍存活的概率和得到。参考穷举全部2^N条完整二元路径，按第一次触及边界统计，独立核对DP。</p><div class="equation">$$E[\min(\tau,N)]=\sum_{t=0}^{N-1}\Pr(\tau&gt;t)$$</div><p>分别在零假设和备择下输入真实p即可得到有限期限误拒与检验功效。边界过冲、最大样本量及未决结果均明确保留，不将近似阈值误称为精确误差保证。</p></section><section><h2>算法与独立参考</h2><h3>C++17核心</h3><pre><code>check(a.size()==6);double p=a[0],q=a[1],r=a[2],l=a[3],u=a[4];int n=integer(a[5],1,16);check(p&gt;0&amp;&amp;p&lt;1&amp;&amp;q&gt;0&amp;&amp;q&lt;1&amp;&amp;r&gt;0&amp;&amp;r&lt;1&amp;&amp;p!=q&amp;&amp;l&lt;0&amp;&amp;u&gt;0);double x=std::log(q/p),y=std::log((1-q)/(1-p)),lo=0,hi=0,E=0;V v(n+1),st;v[0]=1;for(int t=1;t&lt;=n;t++){E+=std::accumulate(v.begin(),v.end(),0.0);V w(n+1);double F=0;for(int k=0;k&lt;t;k++)for(int b=0;b&lt;=1;b++){double z=v[k]*(b?r:1-r),s=(k+b)*x+(t-k-b)*y;if(s&lt;=l+1e-12){lo+=z;F+=z;}else if(s&gt;=u-1e-12){hi+=z;F+=z;}else w[k+b]+=z;}v=w;st.push_back(F);}V o{lo,hi,std::accumulate(v.begin(),v.end(),0.0),E};o.insert(o.end(),st.begin(),st.end());return o;</code></pre><h3>Python参考</h3><pre><code>need(len(a)==6);p,q,r,l,u=a[:5];n=integer(a[5],1,16);need(0&lt;p&lt;1 and 0&lt;q&lt;1 and 0&lt;r&lt;1 and p!=q and l&lt;0&lt;u);x=math.log(q/p);y=math.log((1-q)/(1-p));lo=hi=remain=E=0.;st=[0.]*n
+for bits in itertools.product((0,1),repeat=n):
+ k=sum(bits);w=r**k*(1-r)**(n-k);s=0;hit=0
+ for i,b in enumerate(bits):
+  s+=b;z=s*x+(i+1-s)*y
+  if z&lt;=l+1e-12 or z&gt;=u-1e-12:
+   hit=i+1;st[i]+=w
+   if z&gt;=u-1e-12: hi+=w
+   else: lo+=w
+   break
+ if not hit: remain+=w
+ E+=w*(hit if hit else n)
+return [lo,hi,remain,E]+st</code></pre><p><a href="../cpp/process_research.cpp" download>完整C++17源码</a>　<a href="process_research.py" download>完整Python参考</a>。</p></section><section><h2>参数实验</h2><p>接口名：<code>sprt-finite-crossing</code>。54组确定性合成情景。</p><table><thead><tr><th>案例</th><th>参数</th></tr></thead><tbody><tr><td>1</td><td><code>0.2 0.8 0.2 -2 2 4</code></td></tr>
+<tr><td>2</td><td><code>0.2 0.8 0.2 -2 2 8</code></td></tr>
+<tr><td>3</td><td><code>0.2 0.8 0.2 -2 2 12</code></td></tr>
+<tr><td>4</td><td><code>0.2 0.8 0.5 -2 2 4</code></td></tr>
+<tr><td>5</td><td><code>0.2 0.8 0.5 -2 2 8</code></td></tr>
+<tr><td>6</td><td><code>0.2 0.8 0.5 -2 2 12</code></td></tr>
+<tr><td>7</td><td><code>0.2 0.8 0.8 -2 2 4</code></td></tr>
+<tr><td>8</td><td><code>0.2 0.8 0.8 -2 2 8</code></td></tr>
+<tr><td>9</td><td><code>0.2 0.8 0.8 -2 2 12</code></td></tr>
+<tr><td>10</td><td><code>0.2 0.9 0.2 -2 2 4</code></td></tr>
+<tr><td>11</td><td><code>0.2 0.9 0.2 -2 2 8</code></td></tr>
+<tr><td>12</td><td><code>0.2 0.9 0.2 -2 2 12</code></td></tr>
+<tr><td>13</td><td><code>0.2 0.9 0.55 -2 2 4</code></td></tr>
+<tr><td>14</td><td><code>0.2 0.9 0.55 -2 2 8</code></td></tr>
+<tr><td>15</td><td><code>0.2 0.9 0.55 -2 2 12</code></td></tr>
+<tr><td>16</td><td><code>0.2 0.9 0.9 -2 2 4</code></td></tr>
+<tr><td>17</td><td><code>0.2 0.9 0.9 -2 2 8</code></td></tr>
+<tr><td>18</td><td><code>0.2 0.9 0.9 -2 2 12</code></td></tr>
+<tr><td>19</td><td><code>0.4 0.8 0.4 -2 2 4</code></td></tr>
+<tr><td>20</td><td><code>0.4 0.8 0.4 -2 2 8</code></td></tr>
+<tr><td>21</td><td><code>0.4 0.8 0.4 -2 2 12</code></td></tr>
+<tr><td>22</td><td><code>0.4 0.8 0.6000000000000001 -2 2 4</code></td></tr>
+<tr><td>23</td><td><code>0.4 0.8 0.6000000000000001 -2 2 8</code></td></tr>
+<tr><td>24</td><td><code>0.4 0.8 0.6000000000000001 -2 2 12</code></td></tr>
+<tr><td>25</td><td><code>0.4 0.8 0.8 -2 2 4</code></td></tr>
+<tr><td>26</td><td><code>0.4 0.8 0.8 -2 2 8</code></td></tr>
+<tr><td>27</td><td><code>0.4 0.8 0.8 -2 2 12</code></td></tr>
+<tr><td>28</td><td><code>0.4 0.9 0.4 -2 2 4</code></td></tr>
+<tr><td>29</td><td><code>0.4 0.9 0.4 -2 2 8</code></td></tr>
+<tr><td>30</td><td><code>0.4 0.9 0.4 -2 2 12</code></td></tr>
+<tr><td>31</td><td><code>0.4 0.9 0.65 -2 2 4</code></td></tr>
+<tr><td>32</td><td><code>0.4 0.9 0.65 -2 2 8</code></td></tr>
+<tr><td>33</td><td><code>0.4 0.9 0.65 -2 2 12</code></td></tr>
+<tr><td>34</td><td><code>0.4 0.9 0.9 -2 2 4</code></td></tr>
+<tr><td>35</td><td><code>0.4 0.9 0.9 -2 2 8</code></td></tr>
+<tr><td>36</td><td><code>0.4 0.9 0.9 -2 2 12</code></td></tr>
+<tr><td>37</td><td><code>0.6 0.8 0.6 -2 2 4</code></td></tr>
+<tr><td>38</td><td><code>0.6 0.8 0.6 -2 2 8</code></td></tr>
+<tr><td>39</td><td><code>0.6 0.8 0.6 -2 2 12</code></td></tr>
+<tr><td>40</td><td><code>0.6 0.8 0.7 -2 2 4</code></td></tr>
+<tr><td>41</td><td><code>0.6 0.8 0.7 -2 2 8</code></td></tr>
+<tr><td>42</td><td><code>0.6 0.8 0.7 -2 2 12</code></td></tr>
+<tr><td>43</td><td><code>0.6 0.8 0.8 -2 2 4</code></td></tr>
+<tr><td>44</td><td><code>0.6 0.8 0.8 -2 2 8</code></td></tr>
+<tr><td>45</td><td><code>0.6 0.8 0.8 -2 2 12</code></td></tr>
+<tr><td>46</td><td><code>0.6 0.9 0.6 -2 2 4</code></td></tr>
+<tr><td>47</td><td><code>0.6 0.9 0.6 -2 2 8</code></td></tr>
+<tr><td>48</td><td><code>0.6 0.9 0.6 -2 2 12</code></td></tr>
+<tr><td>49</td><td><code>0.6 0.9 0.75 -2 2 4</code></td></tr>
+<tr><td>50</td><td><code>0.6 0.9 0.75 -2 2 8</code></td></tr>
+<tr><td>51</td><td><code>0.6 0.9 0.75 -2 2 12</code></td></tr>
+<tr><td>52</td><td><code>0.6 0.9 0.9 -2 2 4</code></td></tr>
+<tr><td>53</td><td><code>0.6 0.9 0.9 -2 2 8</code></td></tr>
+<tr><td>54</td><td><code>0.6 0.9 0.9 -2 2 12</code></td></tr></tbody></table><p><a href="process-grid-sequential.csv" download>本领域输入网格</a></p></section><section><h2>参考资料</h2><p><a href="https://arxiv.org/abs/1810.08240">Howard、Ramdas、McAuliffe与Sekhon：时间一致置信序列</a>。以上推导以明确模型假设为依据。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>
