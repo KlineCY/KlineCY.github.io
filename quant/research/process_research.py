@@ -14,6 +14,43 @@ def prob(x):
     return 0<=x<=1
 def pmf(p):
     need(len(p)>0 and all(prob(x) for x in p) and abs(sum(p)-1)<1e-10)
+def paircent(x,y,z):
+    n=len(x);out=[0.]*6
+    for i in range(n):
+        for j in range(i+1,n):
+            a=x[i]-x[j];b=y[i]-y[j];c=z[i]-z[j]
+            for k,v in enumerate((a*a,b*b,c*c,a*c,b*c,a*b)): out[k]+=v/n
+    return out
+def quadset(A,B,C,l,u):
+    roots=[]
+    if abs(A)<1e-14:
+        if abs(B)>1e-14: roots=[-C/B]
+    else:
+        D=B*B-4*A*C
+        if D>=-1e-14:
+            s=math.sqrt(max(0,D));q=-.5*(B+math.copysign(s,B))
+            roots=[q/A,C/q] if q else [-B/(2*A)]
+    cuts=sorted([l,u]+[v for v in roots if l<v<u]);z=[]
+    for x in cuts:
+        if not z or x-z[-1]>1e-12: z.append(x)
+    f=lambda x:A*x*x+B*x+C
+    pieces=[]
+    for i,x in enumerate(z):
+        if f(x)<=1e-10: pieces.append([x,x])
+        if i+1<len(z) and f((x+z[i+1])/2)<=0: pieces.append([x,z[i+1]])
+    merged=[]
+    for a,b in pieces:
+        if merged and a<=merged[-1][1]+1e-10: merged[-1][1]=max(merged[-1][1],b)
+        else: merged.append([a,b])
+    return [len(merged)]+[x for v in merged for x in v]
+def eye(n):
+    return [float(i==j) for i in range(n) for j in range(n)]
+def matmul(a,b,n):
+    return [sum(a[i*n+k]*b[k*n+j] for k in range(n)) for i in range(n) for j in range(n)]
+def transition(p,n):
+    need(len(p)==n*n)
+    for i in range(n): pmf(p[i*n:(i+1)*n])
+    need(p[-n:]==[0]*(n-1)+[1])
 def compute(name,a):
     need(len(a)>0 and all(math.isfinite(x) and abs(x)<=1e9 for x in a))
     if name=="poisson-exposure-scale":
@@ -118,6 +155,68 @@ def compute(name,a):
         def C(x,p,y,q,t): return sum(a*b*math.cos(t*(u-v)) for u,a in zip(x,p) for v,b in zip(y,q))
         v=[max(0,C(x,p,x,p,z)+C(y,q,y,q,z)-2*C(x,p,y,q,z)) for z in t];v=[0 if z<1e-14 else z for z in v];D=sum(z*q for z,q in zip(v,w))
         return [D,math.sqrt(D),math.sqrt(max(v)),sum(u*p for u,p in zip(x,p))-sum(v*q for v,q in zip(y,q))]
+    if name=="single-iv-ratio":
+        n=integer(a[0],4,200);need(len(a)==1+3*n);x=a[1:1+n];y=a[1+n:1+2*n];z=a[1+2*n:];xx,yy,zz,xz,yz,xy=paircent(x,y,z);need(zz>1e-12 and abs(xz)>1e-12);s=xx-xz*xz/zz;need(s>1e-12);p=xz/zz;b=yz/xz
+        return [b,(sum(y)-b*sum(x))/n,p,yz/zz,xz*xz/zz*(n-2)/s,0]
+    if name=="anderson-rubin-statistic":
+        n=integer(a[0],4,200);t=a[1];need(len(a)==2+3*n);x=a[2:2+n];y=a[2+n:2+2*n];z=a[2+2*n:];w=[v-t*u for u,v in zip(x,y)];xx,ww,zz,xz,wz,xw=paircent(x,w,z);need(zz>1e-12);s=ww-wz*wz/zz;e=xx-xz*xz/zz;need(s>1e-12 and e>1e-12)
+        return [wz*wz/zz*(n-2)/s,wz/zz,s/(n-2),xz*xz/zz*(n-2)/e]
+    if name=="anderson-rubin-set":
+        n=integer(a[0],4,200);c,l,h=a[1:4];need(len(a)==4+3*n and c>0 and l<h);x=a[4:4+n];y=a[4+n:4+2*n];z=a[4+2*n:];xx,yy,zz,xz,yz,xy=paircent(x,y,z);need(zz>1e-12);u=xx-xz*xz/zz;v=yy-yz*yz/zz;w=xy-xz*yz/zz;need(u>1e-12 and v>1e-12 and u*v-w*w>1e-12)
+        def f(t):
+         r=[b-t*a for a,b in zip(x,y)];R=sum(r)/n;Z=sum(z)/n;s=sum((a-Z)*(b-R) for a,b in zip(z,r));q=sum((b-R-s/zz*(a-Z))**2 for a,b in zip(z,r))
+         return (n-2)*s*s/zz-c*q
+        C=f(0);A=(f(1)+f(-1))/2-C;B=(f(1)-f(-1))/2;s=max(abs(A),abs(B),abs(C),1e-30);A/=s;B/=s;C/=s
+        return quadset(A,B,C,l,h)+[A,B,C]
+    if name=="fieller-ratio-set":
+        need(len(a)==8);y,x,v,w,c,k,l,h=a;need(v>0 and w>0 and v*w>c*c and k>0 and l<h)
+        def f(t): return (y-t*x)**2-k*(v-2*t*c+t*t*w)
+        C=f(0);A=(f(1)+f(-1))/2-C;B=(f(1)-f(-1))/2;s=max(abs(A),abs(B),abs(C),1e-30);A/=s;B/=s;C/=s
+        return quadset(A,B,C,l,h)+[A,B,C]
+    if name=="two-instrument-strength":
+        n=integer(a[0],5,200);need(len(a)==1+3*n);x=a[1:1+n];u=a[1+n:1+2*n];v=a[1+2*n:];A,C,S,p,r,D=paircent(u,v,x);need(A>0 and C>0 and A*C-D*D>1e-12 and S>1e-12);k=D/A;Q=C-D*k;c=(r-k*p)/Q;b=p/A-k*c;m=(sum(x)-b*sum(u)-c*sum(v))/n;e=sum((x0-m-b*u0-c*v0)**2 for x0,u0,v0 in zip(x,u,v));need(e>1e-12);hi=(A+C+math.sqrt((A-C)**2+4*D*D))/2;lo=(A*C-D*D)/hi;E=b*p+c*r
+        return [b,c,m,E/S,E*(n-3)/(2*e),lo,hi,hi/lo,e/(n-3)]
+    if name=="iv-direct-effect-bound":
+        need(len(a)==4);y,x,l,u=a;need(abs(x)>1e-8 and l<=u);b=y/x;m=(y-(l+u)/2)/x;w=(u-l)/(2*abs(x))
+        return [b,m-w,m+w,2*w,-1/x]
+    if name=="gmm-moment-basis":
+        need(len(a)==8);g,h,d,e,u,v,w,t=a;need(u>0 and w>0 and u*w>v*v and d*d+e*e>1e-12 and abs(t)<=10);G=u*d*d+2*v*d*e+w*e*e;B=u*d*g+v*(d*h+e*g)+w*e*h;b=B/G;x=g-d*b;y=h-e*b;J=u*x*x+2*v*x*y+w*y*y
+        return [b,b,J,J,0,0]
+    if name=="credit-migration-power":
+        n=integer(a[0],2,8);h=integer(a[1],0,100);i=integer(a[2],0,n-1);P=a[3:];need(len(P)==n*n);transition(P,n);v=[float(j==i) for j in range(n)]
+        for _ in range(h): v=[sum(v[k]*P[k*n+j] for k in range(n)) for j in range(n)]
+        return v+[v[-1],sum(v)]
+    if name=="credit-first-default":
+        n=integer(a[0],2,8);h=integer(a[1],1,100);i=integer(a[2],0,n-2);P=a[3:];need(len(P)==n*n);transition(P,n);need(all(P[j*n+n-1]<=.95 for j in range(n-1)));v=[float(j==i) for j in range(n)];f=[];q=[];S=1.;E=0.
+        for _ in range(h):
+         E+=S;F=sum(v[j]*P[j*n+n-1] for j in range(n-1));w=[sum(v[k]*P[k*n+j] for k in range(n)) for j in range(n)];f.append(F);q.append(F/S);v=w;S=sum(v[:-1])
+        return f+q+[S,1-S,E]
+    if name=="credit-absorption-time":
+        n=integer(a[0],2,6);i=integer(a[1],0,n-2);P=a[2:];need(len(P)==n*n);transition(P,n);m=n-1;need(all(P[j*n+n-1]>=.05-1e-12 for j in range(m)));M=[];V=[]
+        for j in range(m):
+         v=[float(k==j) for k in range(m)];s=t=0.
+         for h in range(2000):
+          S=sum(v);s+=S;t+=(2*h+1)*S;v=[sum(v[k]*P[k*n+l] for k in range(m)) for l in range(m)]
+         M.append(s);V.append(max(0,t-s*s))
+        return M+V+[M[i],V[i]]
+    if name=="credit-recovery-cashflow":
+        n=integer(a[0],2,8);h=integer(a[1],1,100);i=integer(a[2],0,n-2);d,r=a[3:5];P=a[5:];need(len(P)==n*n and 0<d<=1 and prob(r));transition(P,n);m=n-1;B=[1.]*m;R=[0.]*m;S=[1.]*m
+        for _ in range(h):
+         B=[d*sum(P[j*n+k]*B[k] for k in range(m)) for j in range(m)]
+         R=[d*(P[j*n+m]*r+sum(P[j*n+k]*R[k] for k in range(m))) for j in range(m)]
+         S=[sum(P[j*n+k]*S[k] for k in range(m)) for j in range(m)]
+        return [B[i]+R[i],B[i],R[i],S[i],1-S[i]]
+    if name=="default-odds-stress":
+        n=integer(a[0],2,8);s=a[1];P=a[2:];need(len(P)==n*n and 0<=s<=100);transition(P,n);q=[];u=[];v=[]
+        for i in range(n-1):
+         row=P[i*n:(i+1)*n];p=row[-1];need(p<1);o=s*p/(1-p);r=o/(1+o);q.extend([x/(1-p)*(1-r) for x in row[:-1]]+[r]);u.append(p);v.append(r)
+        return q+P[-n:]+u+v
+    if name=="credit-generator-uniformization":
+        n=integer(a[0],2,6);t=a[1];Q=a[2:];need(len(Q)==n*n and t>=0);need(all(abs(sum(Q[i*n:(i+1)*n]))<1e-10 and all((v<=0 if i==j else v>=0) and (i!=n-1 or v==0) for j,v in enumerate(Q[i*n:(i+1)*n])) for i in range(n)));nu=max(-Q[i*n+i] for i in range(n));need(nu*t<=20+1e-12);scale=max(0,math.ceil(math.log2(max(1,nu*t*4))));A=[x*t/2**scale for x in Q];I=eye(n);o=I[:];term=I[:]
+        for k in range(1,60):
+         term=[v/k for v in matmul(term,A,n)];o=[x+y for x,y in zip(o,term)]
+        for _ in range(scale): o=matmul(o,o,n)
+        return o+[max(abs(sum(o[i*n:(i+1)*n])-1) for i in range(n)),max(0,-min(o))]
     raise ValueError("unknown method")
 if __name__=="__main__":
     try:

@@ -15,6 +15,30 @@ bool prob(double x){return x>=0&&x<=1;}
 void pmf(const V& p){check(!p.empty());double s=0;for(double x:p){check(prob(x));s+=x;}check(std::abs(s-1)<1e-10);}
 double sq(double x){return x*x;}
 double pi(){return std::acos(-1.0);}
+double mean(const V& x){return std::accumulate(x.begin(),x.end(),0.0)/x.size();}
+V cent(const V& x,const V& y,const V& z){
+ double X=mean(x),Y=mean(y),Z=mean(z);V o(6);
+ for(size_t i=0;i<x.size();i++){double a=x[i]-X,b=y[i]-Y,c=z[i]-Z;o[0]+=a*a;o[1]+=b*b;o[2]+=c*c;o[3]+=a*c;o[4]+=b*c;o[5]+=a*b;}return o;
+}
+V quadset(double A,double B,double C,double l,double u){
+ V cuts{l,u};
+ auto add=[&](double x){if(x>l&&x<u&&std::isfinite(x))cuts.push_back(x);};
+ if(std::abs(A)<1e-14){if(std::abs(B)>1e-14)add(-C/B);}
+ else {double d=B*B-4*A*C;if(d>=-1e-14){double s=std::sqrt(std::max(0.0,d)),q=-.5*(B+std::copysign(s,B));if(q!=0){add(q/A);add(C/q);}else add(-B/(2*A));}}
+ std::sort(cuts.begin(),cuts.end());cuts.erase(std::unique(cuts.begin(),cuts.end(),[](double a,double b){return std::abs(a-b)<1e-12;}),cuts.end());
+ auto f=[&](double x){return (A*x+B)*x+C;};
+ std::vector<std::pair<double,double>> v;
+ auto push=[&](double a,double b){if(!v.empty()&&a<=v.back().second+1e-10)v.back().second=std::max(v.back().second,b);else v.push_back({a,b});};
+ for(size_t j=0;j<cuts.size();j++){if(f(cuts[j])<=1e-10)push(cuts[j],cuts[j]);if(j+1<cuts.size()&&f((cuts[j]+cuts[j+1])/2)<=0)push(cuts[j],cuts[j+1]);}
+ V o{double(v.size())};for(auto p:v){o.push_back(p.first);o.push_back(p.second);}return o;
+}
+V eye(int n){V a(n*n);for(int i=0;i<n;i++)a[i*n+i]=1;return a;}
+V matmul(const V& a,const V& b,int n){V c(n*n);for(int i=0;i<n;i++)for(int k=0;k<n;k++)for(int j=0;j<n;j++)c[i*n+j]+=a[i*n+k]*b[k*n+j];return c;}
+void transition(const V& p,int n){for(int i=0;i<n;i++){V r(p.begin()+i*n,p.begin()+(i+1)*n);pmf(r);if(i==n-1)for(int j=0;j<n;j++)check(r[j]==(j==n-1?1:0));}}
+V solve(V a,V b,int n){
+ for(int i=0;i<n;i++){int k=i;for(int j=i+1;j<n;j++)if(std::abs(a[j*n+i])>std::abs(a[k*n+i]))k=j;check(std::abs(a[k*n+i])>1e-14);for(int j=0;j<n;j++)std::swap(a[i*n+j],a[k*n+j]);std::swap(b[i],b[k]);double p=a[i*n+i];for(int j=i;j<n;j++)a[i*n+j]/=p;b[i]/=p;for(int k2=0;k2<n;k2++)if(k2!=i){double q=a[k2*n+i];for(int j=i;j<n;j++)a[k2*n+j]-=q*a[i*n+j];b[k2]-=q*b[i];}}
+ return b;
+}
 V compute(const std::string& name,const V& a){
     check(!a.empty());
     if(name=="poisson-exposure-scale"){
@@ -88,6 +112,45 @@ V compute(const std::string& name,const V& a){
     }
     if(name=="cf-frequency-discrepancy"){
         check(a.size()>=3);int n=integer(a[0],1,100),m=integer(a[1],1,100),K=integer(a[2],1,50);check(a.size()==3+2u*(n+m+K));int b=3+2*n+2*m;V p(a.begin()+3+n,a.begin()+3+2*n),q(a.begin()+3+2*n+m,a.begin()+b),w(a.begin()+b+K,a.end());pmf(p);pmf(q);pmf(w);double D=0,M=0,A=0,B=0;for(int i=0;i<n;i++)A+=p[i]*a[3+i];for(int j=0;j<m;j++)B+=q[j]*a[3+2*n+j];for(int k=0;k<K;k++){double t=a[b+k];std::complex<double>z=0;for(int i=0;i<n;i++)z+=p[i]*std::exp(std::complex<double>(0,t*a[3+i]));for(int j=0;j<m;j++)z-=q[j]*std::exp(std::complex<double>(0,t*a[3+2*n+j]));D+=w[k]*std::norm(z);M=std::max(M,std::abs(z));}return {D,std::sqrt(D),M,A-B};
+    }
+    if(name=="single-iv-ratio"){
+        int n=integer(a[0],4,200);check(a.size()==1+3u*n);V x(a.begin()+1,a.begin()+1+n),y(a.begin()+1+n,a.begin()+1+2*n),z(a.begin()+1+2*n,a.end());double X=mean(x),Y=mean(y),Z=mean(z);auto q=cent(x,y,z);double xx=q[0],zz=q[2],xz=q[3],yz=q[4];check(zz>1e-12&&std::abs(xz)>1e-12);double p=xz/zz,r=yz/zz,b=yz/xz,c=Y-b*X,s=0,m=0;for(int i=0;i<n;i++){s+=sq(x[i]-X-p*(z[i]-Z));m+=(z[i]-Z)*(y[i]-c-b*x[i]);}check(s>1e-12&&xx>0);return {b,c,p,r,p*p*zz*(n-2)/s,m/n};
+    }
+    if(name=="anderson-rubin-statistic"){
+        check(a.size()>=2);int n=integer(a[0],4,200);double t=a[1];check(a.size()==2+3u*n);V x(a.begin()+2,a.begin()+2+n),y(a.begin()+2+n,a.begin()+2+2*n),z(a.begin()+2+2*n,a.end()),w(n);for(int i=0;i<n;i++)w[i]=y[i]-t*x[i];auto q=cent(x,w,z);double xx=q[0],yy=q[1],zz=q[2],xz=q[3],yz=q[4];check(zz>1e-12);double p=yz/zz,r=xz/zz,m=mean(w),X=mean(x),Z=mean(z),s=0,e=0;for(int i=0;i<n;i++){s+=sq(w[i]-m-p*(z[i]-Z));e+=sq(x[i]-X-r*(z[i]-Z));}check(s>1e-12&&e>1e-12&&xx>=0&&yy>=0);return {p*p*zz*(n-2)/s,p,s/(n-2),r*r*zz*(n-2)/e};
+    }
+    if(name=="anderson-rubin-set"){
+        check(a.size()>=4);int n=integer(a[0],4,200);double c=a[1],l=a[2],h=a[3];check(c>0&&l<h&&a.size()==4+3u*n);V x(a.begin()+4,a.begin()+4+n),y(a.begin()+4+n,a.begin()+4+2*n),z(a.begin()+4+2*n,a.end());auto v=cent(x,y,z);double xx=v[0],yy=v[1],zz=v[2],xz=v[3],yz=v[4],xy=v[5];check(zz>1e-12);double a0=xx-xz*xz/zz,b0=xy-xz*yz/zz,d0=yy-yz*yz/zz;check(a0>1e-12&&d0>1e-12&&a0*d0-b0*b0>1e-12);double A=(n-2)*xz*xz/zz-c*a0,B=-2*(n-2)*xz*yz/zz+2*c*b0,C=(n-2)*yz*yz/zz-c*d0;double s=std::max({std::abs(A),std::abs(B),std::abs(C),1e-30});A/=s;B/=s;C/=s;auto q=quadset(A,B,C,l,h);q.insert(q.end(),{A,B,C});return q;
+    }
+    if(name=="fieller-ratio-set"){
+        check(a.size()==8);double y=a[0],x=a[1],v=a[2],w=a[3],c=a[4],k=a[5],l=a[6],h=a[7];check(v>0&&w>0&&v*w>c*c&&k>0&&l<h);double A=x*x-k*w,B=-2*x*y+2*k*c,C=y*y-k*v,s=std::max({std::abs(A),std::abs(B),std::abs(C),1e-30});A/=s;B/=s;C/=s;auto o=quadset(A,B,C,l,h);o.insert(o.end(),{A,B,C});return o;
+    }
+    if(name=="two-instrument-strength"){
+        int n=integer(a[0],5,200);check(a.size()==1+3u*n);V x(a.begin()+1,a.begin()+1+n),u(a.begin()+1+n,a.begin()+1+2*n),v(a.begin()+1+2*n,a.end());auto q=cent(u,v,x);double A=q[0],C=q[1],S=q[2],D=q[5],p=q[3],r=q[4],det=A*C-D*D;check(A>0&&C>0&&det>1e-12&&S>1e-12);double b=(C*p-D*r)/det,c=(A*r-D*p)/det,m=mean(x)-b*mean(u)-c*mean(v),e=0;for(int i=0;i<n;i++)e+=sq(x[i]-m-b*u[i]-c*v[i]);check(e>1e-12);double E=S-e,hi=(A+C+std::hypot(A-C,2*D))/2,lo=det/hi;return {b,c,m,E/S,E*(n-3)/(2*e),lo,hi,hi/lo,e/(n-3)};
+    }
+    if(name=="iv-direct-effect-bound"){
+        check(a.size()==4&&std::abs(a[1])>1e-8&&a[2]<=a[3]);double b=a[0]/a[1],x=(a[0]-a[2])/a[1],y=(a[0]-a[3])/a[1];return {b,std::min(x,y),std::max(x,y),std::abs(x-y),-1/a[1]};
+    }
+    if(name=="gmm-moment-basis"){
+        check(a.size()==8);double g=a[0],h=a[1],d=a[2],e=a[3],u=a[4],v=a[5],w=a[6],t=a[7];check(u>0&&w>0&&u*w>v*v&&d*d+e*e>1e-12&&std::abs(t)<=10);auto fit=[](double g,double h,double d,double e,double u,double v,double w){double z=d*(u*d+v*e)+e*(v*d+w*e);double b=(d*(u*g+v*h)+e*(v*g+w*h))/z,x=g-d*b,y=h-e*b;return V{b,u*x*x+2*v*x*y+w*y*y,d*(u*x+v*y)+e*(v*x+w*y)};};auto p=fit(g,h,d,e,u,v,w),q=fit(g+t*h,h,d+t*e,e,u,v-u*t,w-2*v*t+u*t*t);return {p[0],q[0],p[1],q[1],p[2],q[2]};
+    }
+    if(name=="credit-migration-power"){
+        check(a.size()>=3);int n=integer(a[0],2,8),h=integer(a[1],0,100),i=integer(a[2],0,n-1);check(a.size()==3u+n*n);V P(a.begin()+3,a.end());transition(P,n);V R=eye(n);while(h){if(h%2)R=matmul(R,P,n);P=matmul(P,P,n);h/=2;}V o(R.begin()+i*n,R.begin()+(i+1)*n);o.push_back(o.back());o.push_back(std::accumulate(o.begin(),o.begin()+n,0.0));return o;
+    }
+    if(name=="credit-first-default"){
+        check(a.size()>=3);int n=integer(a[0],2,8),h=integer(a[1],1,100),i=integer(a[2],0,n-2);check(a.size()==3u+n*n);V P(a.begin()+3,a.end());transition(P,n);for(int j=0;j<n-1;j++)check(P[j*n+n-1]<=.95);V v(n-1);v[i]=1;V f,q;double S=1,E=0;for(int t=0;t<h;t++){double F=0;V w(n-1);E+=S;for(int j=0;j<n-1;j++){F+=v[j]*P[j*n+n-1];for(int k=0;k<n-1;k++)w[k]+=v[j]*P[j*n+k];}f.push_back(F);q.push_back(F/S);v=w;S=std::accumulate(v.begin(),v.end(),0.0);}f.insert(f.end(),q.begin(),q.end());f.insert(f.end(),{S,1-S,E});return f;
+    }
+    if(name=="credit-absorption-time"){
+        check(a.size()>=2);int n=integer(a[0],2,6),i=integer(a[1],0,n-2);check(a.size()==2u+n*n);V P(a.begin()+2,a.end());transition(P,n);int m=n-1;V A(m*m),rhs(m,1);for(int j=0;j<m;j++){check(P[j*n+n-1]>=.05-1e-12);for(int k=0;k<m;k++)A[j*m+k]=(j==k?1:0)-P[j*n+k];}auto M=solve(A,rhs,m);for(int j=0;j<m;j++){rhs[j]=1;for(int k=0;k<m;k++)rhs[j]+=2*P[j*n+k]*M[k];}auto S=solve(A,rhs,m);V o=M;for(int j=0;j<m;j++)o.push_back(std::max(0.0,S[j]-M[j]*M[j]));o.insert(o.end(),{M[i],o[m+i]});return o;
+    }
+    if(name=="credit-recovery-cashflow"){
+        check(a.size()>=5);int n=integer(a[0],2,8),h=integer(a[1],1,100),i=integer(a[2],0,n-2);double d=a[3],r=a[4];check(d>0&&d<=1&&prob(r)&&a.size()==5u+n*n);V P(a.begin()+5,a.end());transition(P,n);V v(n-1);v[i]=1;double R=0,D=1;for(int t=0;t<h;t++){D*=d;V w(n-1);double q=0;for(int j=0;j<n-1;j++){q+=v[j]*P[j*n+n-1];for(int k=0;k<n-1;k++)w[k]+=v[j]*P[j*n+k];}R+=D*r*q;v=w;}double S=std::accumulate(v.begin(),v.end(),0.0),B=D*S;return {B+R,B,R,S,1-S};
+    }
+    if(name=="default-odds-stress"){
+        check(a.size()>=2);int n=integer(a[0],2,8);double s=a[1];check(s>=0&&s<=100&&a.size()==2u+n*n);V p(a.begin()+2,a.end());transition(p,n);V q=p,u,v;for(int i=0;i<n-1;i++){double x=p[i*n+n-1];check(x<1);double z=1-x+s*x;for(int j=0;j<n;j++)q[i*n+j]=p[i*n+j]*(j==n-1?s:1)/z;u.push_back(x);v.push_back(q[i*n+n-1]);}q.insert(q.end(),u.begin(),u.end());q.insert(q.end(),v.begin(),v.end());return q;
+    }
+    if(name=="credit-generator-uniformization"){
+        check(a.size()>=2);int n=integer(a[0],2,6);double t=a[1];check(t>=0&&a.size()==2u+n*n);V Q(a.begin()+2,a.end());double nu=0;for(int i=0;i<n;i++){double s=0;for(int j=0;j<n;j++){double x=Q[i*n+j];check((i==j?x<=0:x>=0)&&(i!=n-1||x==0));s+=x;}check(std::abs(s)<1e-10);nu=std::max(nu,-Q[i*n+i]);}check(nu*t<=20+1e-12);V I=eye(n),R=I,o=I;if(nu>0&&t>0){double v=nu*t,w=std::exp(-v);for(int j=0;j<n*n;j++){R[j]+=Q[j]/nu;o[j]*=w;}V A=I;for(int k=1;k<=160;k++){A=matmul(A,R,n);w*=v/k;for(int j=0;j<n*n;j++)o[j]+=w*A[j];}}double e=0,z=0;for(int i=0;i<n;i++){double s=0;for(int j=0;j<n;j++){s+=o[i*n+j];z=std::max(z,-o[i*n+j]);}e=std::max(e,std::abs(s-1));}o.insert(o.end(),{e,z});return o;
     }
     throw std::invalid_argument("unknown method");
 }
