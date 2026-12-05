@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>分布型风险度量、随机占优与非对称偏好｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>分布型风险度量、随机占优与非对称偏好</h1><p><a href="distribution-funding.html">分布风险与跨市场定价</a>　<a href="distribution-theory.html">理论课程总览</a>　<a href="distribution-integrated.html">综合研究</a></p></header>
+<section><h2>理论对象</h2><p>明确损失和收益方向。以离散分位数和正部函数为统一语言，推导风险层、Expectile、谱风险和随机占优的性质。</p><p><a href="distribution-funding-risk.html">原生方法与双语言计算</a>　<a href="distribution-project-risk.html">研究参数与实验</a></p></section>
+<section id="unit-1"><h2>1．正部函数与目标收益偏矩</h2>
+<div class="equation">$$x=x_+-(-x)_+,\quad |x|=x_++(-x)_+$$</div>
+<p>令x=R−t，逐点拆分正负部分并取期望，得到目标偏矩与均值之间的关系。因此分母非零时，Omega大于1、等于1或小于1分别与均值高于、等于或低于目标相对应。</p>
+<div class="equation">$$U_1(t)-L_1(t)=E[R]-t,\quad \Omega(t)=1+\frac{E[R]-t}{L_1(t)}$$</div>
+<p>Omega同时依赖分布形状和目标t，不是均值的单调替代：两个策略可具有相同均值，但目标以下的缺口规模不同，因而Omega不同。二阶下偏矩又对大缺口施加二次权重。</p>
+<p>在比较策略时应选定相同收益频率及目标；目标的时间聚合不能简单混用月度、日度及年化收益。</p>
+<p>相关计算：<a href="distribution-partial-moments.html">partial-moments</a>　<a href="distribution-stop-loss.html">stop-loss</a>。</p></section>
+<section id="unit-2"><h2>2．止损变换的凸性与单侧导数</h2>
+<div class="equation">$$\pi(d)=E[(L-d)_+],\quad \pi'_+(d)=-\Pr(L&gt;d),\quad \pi'_-(d)=-\Pr(L\ge d)$$</div>
+<p>对固定L，d↦(L−d)_+是两个仿射函数的最大值，因此凸且非增。取期望保留凸性。单侧差商有界于1，可用支配收敛将导数传入期望；在L=d的原子处，左右导数不同。</p>
+<div class="equation">$$\pi(a)-\pi(b)=\int_a^b\Pr(L&gt;x)\,dx,\quad a&lt;b$$</div>
+<p>有限层保费是两个免赔额对应止损变换的差，也等于该区间生存函数的积分。损失层具有非负现金流且上限为b−a。分层连续拼接时，逐点差分望远镜求和。</p>
+<p>该结构是信用分层、保险及损失准备的共同基础，但未考虑贴现、资本成本、信用风险溢价或合同支付时间。</p>
+<p>相关计算：<a href="distribution-stop-loss.html">stop-loss</a>　<a href="distribution-layer-premium.html">layer-premium</a>。</p></section>
+<section id="unit-3"><h2>3．Expectile的一阶条件与活跃集</h2>
+<div class="equation">$$J(e)=\tau E[(L-e)_+^2]+(1-\tau)E[(e-L)_+^2]$$</div>
+<p>二次正部损失在e=L处的一阶导数连续，且两侧曲率分别为2tau与2(1−tau)。样本目标的曲率在正的常数下界之上，因此严格凸，唯一驻点即全局最小值。</p>
+<div class="equation">$$e=\frac{\tau\sum_{i:L_i&gt;e}L_i+(1-\tau)\sum_{i:L_i\le e}L_i}{\tau n_++(1-\tau)n_-}$$</div>
+<p>排序后的每个相邻样本区间具有固定上下活跃集。在区间内令一阶导数为零得到加权均值，再检查该均值是否位于该区间。另一数值方法是利用导数的单调性二分求根。</p>
+<p>与分位数的非对称绝对损失不同，Expectile考虑偏离幅度。相同tau对应的尾部概率随损失分布改变，不应把tau直接标作覆盖率。</p>
+<p>相关计算：<a href="distribution-expectile.html">expectile</a>　<a href="distribution-partial-moments.html">partial-moments</a>。</p></section>
+<section id="unit-4"><h2>4．谱权重与ES混合表示</h2>
+<div class="equation">$$\rho_\phi(L)=\int_0^1Q_L(u)\phi(u)\,du,\quad \phi\ge0,\quad\int_0^1\phi(u)\,du=1$$</div>
+<p>若phi可微且非减，写成phi(u)=phi(0)+从0至u的导数积分。交换积分顺序后，内层分位数积分正好为(1−a)ES_a。总权重phi(0)+积分(1−a)phi'(a)等于1。</p>
+<div class="equation">$$\rho_\phi(L)=\phi(0)E[L]+\int_0^1(1-a)ES_a(L)\phi'(a)\,da$$</div>
+<p>由于ES具有单调性、平移等变性、正齐次性和次可加性，非负权重的归一化混合保留这些性质。对于一般非减谱函数可使用相应Stieltjes积分；此处公式针对足够光滑的谱函数。</p>
+<p>损失分位数按从小到大排序，较高概率位置对应较大损失，因此风险厌恶谱应非减；若使用收益左尾记号，权重方向会反转。</p>
+<p>相关计算：<a href="distribution-spectral-power.html">spectral-power</a>　<a href="distribution-pot-var-es.html">pot-var-es</a>。</p></section>
+<section id="unit-5"><h2>5．一阶随机占优的全阈值判据</h2>
+<div class="equation">$$F_X(t)\ge F_Y(t)\ \forall t\quad\Longleftrightarrow\quad Q_X(u)\le Q_Y(u)\ \forall u\in(0,1)$$</div>
+<p>若X的CDF处处不低于Y，则X达到给定概率水平所需的阈值不大于Y。利用一个共同均匀变量U构造广义分位数，得到X′≤Y′几乎处处且分别具有原分布。递增函数保持逐点不等式。</p>
+<div class="equation">$$E[g(X)]\le E[g(Y)]\quad\text{for increasing }g\text{ with finite expectations}$$</div>
+<p>反过来，选取递增的阈值指示函数即可由期望排序恢复生存函数排序。有限经验分布只需检查所有合并断点，不能仅检查若干预先选定的分位数。</p>
+<p>损失越小越优的约定下，CDF较高代表损失一阶随机较小。若变量是收益，则偏好方向相反。</p>
+<p>相关计算：<a href="distribution-stochastic-dominance.html">stochastic-dominance</a>　<a href="distribution-stop-loss.html">stop-loss</a>。</p></section>
+<section id="unit-6"><h2>6．止损顺序与有限风险摘要的局限</h2>
+<div class="equation">$$X\preceq_{\rm st}Y\Longrightarrow E[(X-d)_+]\le E[(Y-d)_+]\quad\forall d$$</div>
+<p>正部函数对损失变量递增且凸，因此一阶随机占优推出所有免赔额的止损期望排序。反向一般不成立；止损变换反映的是递增凸函数意义下的分布排序，允许部分CDF交叉。</p>
+<div class="equation">$$E[(L-d)_+]=\int_0^1(Q_L(u)-d)_+\,du$$</div>
+<p>如果只选择有限多个免赔额或谱权重，获得的是有限维风险摘要。相同风险摘要的不同分布仍可能在其他阈值上不同。完整分布和多阈值研究可以发现单一统计量遗漏的尾部差异。</p>
+<p>风险报告应分别保留分布假设、概率权重、损失方向与所用风险厌恶参数。任何单一度量都不构成对完整市场风险的充分描述。</p>
+<p>相关计算：<a href="distribution-layer-premium.html">layer-premium</a>　<a href="distribution-stochastic-dominance.html">stochastic-dominance</a>　<a href="distribution-spectral-power.html">spectral-power</a>。</p></section><section><h2>参考文献与资料</h2><p><a href="https://www.casact.org/abstract/spectral-measures-risk-coherent-representation-subjective-risk-aversion">理论资料1</a></p><p><a href="https://ideas.repec.org/a/spr/metcap/v20y2018i3d10.1007_s11009-016-9527-2.html">理论资料2</a></p><p>课程公式基于上述明确的定义和模型假设独立推导；数值研究为确定性合成实验。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

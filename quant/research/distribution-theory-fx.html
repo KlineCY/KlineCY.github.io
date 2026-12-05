@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>外汇报价图、融资复制与货币套保的数学框架｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>外汇报价图、融资复制与货币套保的数学框架</h1><p><a href="distribution-funding.html">分布风险与跨市场定价</a>　<a href="distribution-theory.html">理论课程总览</a>　<a href="distribution-integrated.html">综合研究</a></p></header>
+<section><h2>理论对象</h2><p>以报价方向和可实现现金流为核心，从直接兑换与合成兑换推导远期、基差、价值及多期财富。所有结论均在明示的简单计息和单期执行约定下成立。</p><p><a href="distribution-funding-fx.html">原生方法与双语言计算</a>　<a href="distribution-project-fx.html">研究参数与实验</a></p></section>
+<section id="unit-1"><h2>1．有向兑换图与三角循环</h2>
+<div class="equation">$$q_{A\to B}=1/a_{AB},\quad q_{B\to A}=b_{AB}$$</div>
+<p>报价AB为每单位B需要的A数量。A兑换B按卖价消耗A；B兑换A按买价取得A。因此两个兑换方向的乘积为买价除以卖价，至多为1。对多币种循环逐步乘以各兑换系数，最终得到以原币种计量的财富倍数。</p>
+<div class="equation">$$G(\mathcal C)=\prod_{(i,j)\in\mathcal C}q_{i\to j},\quad \log G=\sum_{(i,j)\in\mathcal C}\log q_{i\to j}$$</div>
+<p>将乘积转为对数和可用于一般有向报价图的循环检测。正的对数和表示给定静态报价和无限可成交量假设下的正循环收益。三角路径是三节点的特例。</p>
+<p>现实行情存在不同时间戳、不同成交规模和结算约束；只有可同时执行的买卖报价才适合进行此类一致性检验。</p>
+<p>相关计算：<a href="distribution-cross-quotes.html">cross-quotes</a>。</p></section>
+<section id="unit-2"><h2>2．单期覆盖利率平价的现金流复制</h2>
+<div class="equation">$$1\ \text{domestic unit}\longrightarrow S^{-1}\ \text{foreign units}\longrightarrow (1+r_fT)/S$$</div>
+<p>从1单位本币出发，按即期转换为外币，再以外币利率投资；期初签订远期锁定到期兑换。该策略的期末本币金额必须等于本币同期限同信用及抵押条件的直接投资，否则在无摩擦条件下可以借低收益路径并投资高收益路径。</p>
+<div class="equation">$$\frac{F(1+r_fT)}S=1+r_dT\quad\Longrightarrow\quad F=S\frac{1+r_dT}{1+r_fT}$$</div>
+<p>平价公式使用简单计息；若使用连续复利，则累计因子改为指数函数。贴现因子写法F=S D_f/D_d可以统一不同曲线的计息和期限结构，但曲线仍须匹配估值约定。</p>
+<p>CIP是复制约束而非汇率预测。它不要求未来即期汇率等于当前远期汇率，也不能直接代替对汇率风险溢价的估计。</p>
+<p>相关计算：<a href="distribution-cip-basis.html">cip-basis</a>　<a href="distribution-forward-mtm.html">forward-mtm</a>。</p></section>
+<section id="unit-3"><h2>3．借贷价差与可执行无套利带</h2>
+<div class="equation">$$\Pi_1=\frac{F_b(1+f_lT)}{S_a}-(1+d_bT),\quad \Pi_2=(1+d_lT)-\frac{F_a(1+f_bT)}{S_b}$$</div>
+<p>借款使用借款利率，存款使用存款利率；买外币使用即期卖价，卖外币使用即期买价。两条反向融资路径各自以同一个本币本金归一化，期末净现金流可直接比较。</p>
+<div class="equation">$$\Pi_1\le0,\ \Pi_2\le0\quad\Longleftrightarrow\quad F_b\le F_{\rm high},\ F_a\ge F_{\rm low}$$</div>
+<p>对第一条不等式移项得到远期买价上界；对第二条移项得到远期卖价下界。约束的是可成交的对应方向，不是要求任意远期中间价一定落在某个由中间价构造的区间。</p>
+<p>如果借款与存款信用等级、期限、抵押条件或可用额度不一致，净额不能直接解释为真实套利利润。</p>
+<p>相关计算：<a href="distribution-cip-bounds.html">cip-bounds</a>。</p></section>
+<section id="unit-4"><h2>4．隐含融资成本与基差符号</h2>
+<div class="equation">$$r_d^{\rm synth}=\frac{F(1+r_fT)-S}{ST}$$</div>
+<p>借入一单位外币，期初取得S本币；期末以远期汇率F支付外币本息的本币成本。用期末成本减去初始本金，再除以初始本金与期限，即为本币合成简单融资利率。</p>
+<div class="equation">$$b=r_d^{\rm synth}-r_d=\frac{(F-F^*)(1+r_fT)}{ST}$$</div>
+<p>用平价远期F*代入上述利率并相减得到第二式。因此在该明确方向下，F高于平价远期意味着本币合成融资成本更高。反转报价或把基差加在另一币种的利率腿上会改变符号。</p>
+<p>跨币种基差的市场报价常包含具体的浮息指数和支付频率。单期模型仅提供复制解释，不能替代完整互换曲线定价。</p>
+<p>相关计算：<a href="distribution-cip-basis.html">cip-basis</a>。</p></section>
+<section id="unit-5"><h2>5．远期价值的两个贴现腿</h2>
+<div class="equation">$$V_t=Q S_tD_f(t,T)-QKD_d(t,T)$$</div>
+<p>多头外币远期的到期外币收入和本币支出，分别按各自币种贴现，再按当前即期转换。价值对即期汇率、外币贴现因子与本币贴现因子的局部变化可以直接全微分。</p>
+<div class="equation">$$dV_t=QD_f\,dS_t+QS_t\,dD_f-QK\,dD_d$$</div>
+<p>在固定贴现曲线时，即期Delta为Q D_f。若两个曲线因市场冲击同时变化，另外两项也会影响盯市结果。有限变动下还存在S与D_f的乘积交叉项，不能仅靠线性近似解释大幅冲击。</p>
+<p>真实抵押品币种可能改变应采用的贴现曲线；对已结算合约和未到期合约，应使用明确的现金流时点及名义金额。</p>
+<p>相关计算：<a href="distribution-forward-mtm.html">forward-mtm</a>。</p></section>
+<section id="unit-6"><h2>6．固定名义套保、残余敞口与复利</h2>
+<div class="equation">$$\frac{\partial R_{\rm hedged}}{\partial(S_1/S_0)}=1+r-h$$</div>
+<p>在单期资产外币收益r固定的情景下，期末汇率比的系数为1+r−h，因此初始本金全额套保h=1并不消除当期资产收益部分的货币风险。若希望完全消除已知期末外币资产价值的汇率变化，应匹配期末名义，但期初r通常未知。</p>
+<div class="equation">$$\log(W_T/W_0)=\sum_t\log((1+r_t-h_t)s_t+h_tf_t)$$</div>
+<p>多期重设名义时，每期期末净财富是下一期期初投资本金。正财富乘数下可取对数，将复利写成逐期对数净收益的和；直接相加简单收益仅是小收益近似。</p>
+<p>套保比例应区分对初始本金、当前市值还是预期未来现金流的比例。不同定义对应不同的残余敞口和再平衡成本。</p>
+<p>相关计算：<a href="distribution-foreign-hedge.html">foreign-hedge</a>　<a href="distribution-fx-roll.html">fx-roll</a>。</p></section><section><h2>参考文献与资料</h2><p><a href="https://www.bis.org/publications/qr-201609/covered-interest-parity-lost-understanding-cross-currency-basis">理论资料1</a></p><p><a href="https://www.bis.org/publications/basic-mechanics-fx-swaps-and-cross-currency-basis-swaps">理论资料2</a></p><p>课程公式基于上述明确的定义和模型假设独立推导；数值研究为确定性合成实验。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

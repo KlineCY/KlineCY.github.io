@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>贷款合同、竞争退出与信用增强的现金流理论｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>贷款合同、竞争退出与信用增强的现金流理论</h1><p><a href="distribution-funding.html">分布风险与跨市场定价</a>　<a href="distribution-theory.html">理论课程总览</a>　<a href="distribution-integrated.html">综合研究</a></p></header>
+<section><h2>理论对象</h2><p>在确定性合同余额基础上叠加贷款年龄、重设利率、信用损失与资金准备。严格区分余额存量、期间现金流、风险事件概率以及费用的贴现价值。</p><p><a href="distribution-funding-structured.html">原生方法与双语言计算</a>　<a href="distribution-project-structured.html">研究参数与实验</a></p></section>
+<section id="unit-1"><h2>1．年龄依赖提前偿付与存续乘积</h2>
+<div class="equation">$$s_t=1-(1-\mathrm{CPR}_t)^{1/12},\quad L_t=\prod_{j=1}^t(1-s_j)$$</div>
+<p>月度提前偿付率是条件概率，年化CPR用于定义同一条件概率持续12个月时的存续比例。若CPR随贷款年龄变化，各月必须使用各自条件率，累计存续比例为乘积，而非月率算术平均。</p>
+<div class="equation">$$B_t=L_tH_t,\quad U_t=L_{t-1}H_t s_t$$</div>
+<p>H_t代表无提前偿付合同的期末余额，L_t为仍存续的贷款比例。在同质贷款、整笔提前偿付且无违约的设定下，池余额等于两者乘积；当月非计划本金等于计划余额乘之前存续比例与当月条件率。</p>
+<p>PSA基准曲线使用底层贷款年龄，而非仅使用证券发行后的经过月份。不同贷款年龄分布和历史提前偿付选择可能改变真实池现金流。</p>
+<p>相关计算：<a href="distribution-psa-age.html">psa-age</a>　<a href="distribution-servicing-strip.html">servicing-strip</a>。</p></section>
+<section id="unit-2"><h2>2．ARM约束交集与逐期可行性</h2>
+<div class="equation">$$I_t=[f,\infty)\cap[r_0-c_l,r_0+c_l]\cap[r_{t-1}-c_t,r_{t-1}+c_t]$$</div>
+<p>利率下限、终身变化约束与本次调整约束共同定义闭区间。由于上一期利率已经满足下限和终身约束，而且周期约束总包含上一期利率，因此在本课程的对称cap模型下，交集非空。</p>
+<div class="equation">$$r_t=\arg\min_{r\in I_t}(r-(I_t^{\rm idx}+m))^2$$</div>
+<p>将未约束的指数加利差投影至可行区间，等价于最小化与该目标利率的平方偏差。这种投影写法给出清楚的边界行为；首期及后续cap通过不同c_t进入同一个数学结构。</p>
+<p>真实贷款合同可能设置单向限制、利率指数观察滞后、终身最大值或其他地板。对具体合同必须使用其实际定义。</p>
+<p>相关计算：<a href="distribution-arm-caps.html">arm-caps</a>。</p></section>
+<section id="unit-3"><h2>3．重设月供的利率敏感性</h2>
+<div class="equation">$$A(r)=\frac B{a_n(r)},\quad a_n(r)=\sum_{j=1}^n(1+r)^{-j}$$</div>
+<p>对给定余额B和剩余期限n，年金因子随月利率上升而严格下降，因为每笔未来支付的折现因子下降。对A=B/a求导得出正的月供利率敏感性。</p>
+<div class="equation">$$\frac{dA}{dr}=\frac{B\sum_{j=1}^n j(1+r)^{-j-1}}{a_n(r)^2}&gt;0$$</div>
+<p>ARM重设时余额与剩余期限也可能已经发生变化，因此比较两个重设时点的月供不能把全部变化归因于利率。应先固定余额与期限计算局部冲击，再使用逐期账本评价实际路径。</p>
+<p>此模型完全摊还且无支付cap。若合同限制月供而非只限制利率，支付额可能不足以覆盖利息，需另外建模负摊还及余额约束。</p>
+<p>相关计算：<a href="distribution-arm-recast.html">arm-recast</a>。</p></section>
+<section id="unit-4"><h2>4．竞争风险强度与首次退出分解</h2>
+<div class="equation">$$\Pr(T_d&gt;t,T_p&gt;t)=e^{-(\lambda_d+\lambda_p)t}$$</div>
+<p>在两类独立指数等待时间的假设下，首次退出尚未发生要求两个潜在事件都尚未发生，所以存续概率是两个生存函数乘积。违约首先发生的密度为违约瞬时密度乘提前偿付仍未发生的概率。</p>
+<div class="equation">$$\Pr(T_d\le T,T_d&lt;T_p)=\int_0^T\lambda_de^{-(\lambda_d+\lambda_p)t}\,dt$$</div>
+<p>积分得违约累计发生率，提前偿付累计发生率可交换两个强度得到。两类退出与存续概率和为1。如果强度随时间确定性变化，常数强度的积分应替换为总累计强度的生存函数。</p>
+<p>简单地分别计算1−exp(−lambda T)再相加会重复计入两个潜在事件都在期限内发生的情景，因此不能作为首次退出概率。</p>
+<p>相关计算：<a href="distribution-competing-exits.html">competing-exits</a>。</p></section>
+<section id="unit-5"><h2>5．信用损失、回收与准备金的分账</h2>
+<div class="equation">$$D_t=R_t^{\rm recovery}+L_t^{\rm loss},\quad B_{t-1}-B_t=D_t+P_t$$</div>
+<p>违约本金是风险余额的退出量，而损失是扣除回收后的经济损失；提前偿付又是另一种本金退出。不能将信用损失直接从存续余额再次扣除，否则会重复计量。</p>
+<div class="equation">$$L_t^{\rm loss}=a_t+b_t+\ell_t,\quad E_t=a_t+d_t+e_t,\quad C_t=C_{t-1}-b_t+d_t$$</div>
+<p>准备金账户的提取b和存入d是存量变动；当期超额利差E用于吸收损失a、补充准备金d或分配e。未覆盖损失ell不等于所有违约本金。三个恒等式分别验证损失、当期利差与准备金存量。</p>
+<p>本课程规定先用当期超额利差、再用准备金，实际结构可能有不同顺序、触发器及目标。需要以合同规定的现金流瀑布为准。</p>
+<p>相关计算：<a href="distribution-reserve-waterfall.html">reserve-waterfall</a>　<a href="distribution-competing-exits.html">competing-exits</a>。</p></section>
+<section id="unit-6"><h2>6．服务费净价值与提前偿付导数</h2>
+<div class="equation">$$V(s)=\sum_{t=1}^n D_t\frac{f-c}{12}H_{t-1}(1-s)^{t-1}$$</div>
+<p>在固定贴现因子、合同余额路径及恒定月度提前偿付率下，期初存续余额为合同余额乘前t−1月存续比例。费用和成本以相同余额为基数，因此净服务价值的正负取决于单位余额净服务费。</p>
+<div class="equation">$$\frac{dV}{ds}=-\sum_{t=2}^nD_t\frac{f-c}{12}H_{t-1}(t-1)(1-s)^{t-2}$$</div>
+<p>对s求导，首月余额不受本月之后的提前偿付影响，其导数为0；以后月份的存续比例随s下降。若净费率正，提前偿付加速降低净服务价值；若净费率为负，方向相反。</p>
+<p>实际服务成本含固定成本、拖欠贷款管理和规模经济，提前偿付也可能与利率共同变化。因此此导数仅是固定其他参数的部分敏感性，不等同于真实服务权的总利率风险。</p>
+<p>相关计算：<a href="distribution-servicing-strip.html">servicing-strip</a>　<a href="distribution-psa-age.html">psa-age</a>。</p></section><section><h2>参考文献与资料</h2><p><a href="https://www.sifma.org/wp-content/uploads/2017/08/chsf.pdf">理论资料1</a></p><p><a href="https://www.consumerfinance.gov/ask-cfpb/what-are-rate-caps-with-an-adjustable-rate-mortgage-arm-and-how-do-they-work-en-1951/">理论资料2</a></p><p><a href="https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/asset-securitization-guideline-2018">理论资料3</a></p><p>课程公式基于上述明确的定义和模型假设独立推导；数值研究为确定性合成实验。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

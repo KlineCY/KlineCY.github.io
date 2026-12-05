@@ -6,7 +6,7 @@ const dir=path.resolve('quant/research');
 const items=JSON.parse(fs.readFileSync(path.join(dir,'distribution-funding-cases.json'),'utf8'));
 const ex=JSON.parse(fs.readFileSync(path.join(dir,'distribution-integrated-catalog.json'),'utf8'));
 const groups=[...new Set(items.map(x=>x.group))];
-const pages=['distribution-funding.html','distribution-integrated.html',...items.map(m=>'distribution-'+m.id+'.html'),...ex.map(m=>'distribution-integrated-'+m.id+'.html'),...groups.flatMap(g=>['distribution-funding-'+g+'.html','distribution-project-'+g+'.html'])];
+const pages=['distribution-funding.html','distribution-integrated.html',...items.map(m=>'distribution-'+m.id+'.html'),...ex.map(m=>'distribution-integrated-'+m.id+'.html'),'distribution-theory.html',...groups.flatMap(g=>['distribution-funding-'+g+'.html','distribution-project-'+g+'.html','distribution-theory-'+g+'.html'])];
 let formulas=0,links=0;
 const unescape=x=>x.replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&').replaceAll('&quot;','"');
 for(const file of pages){
@@ -19,8 +19,8 @@ for(const file of pages){
   assert.ok(fs.existsSync(path.resolve(dir,href.split('#')[0])),file+': '+href);links++;
  }
 }
-assert.equal(formulas,48);
-assert.equal(pages.length,62);
+assert.equal(formulas,120);
+assert.equal(pages.length,69);
 for(const g of groups){
  assert.equal(items.filter(m=>m.group===g).length,6);
  assert.equal(ex.filter(m=>m.group===g).length,2);
