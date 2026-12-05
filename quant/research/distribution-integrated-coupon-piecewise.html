@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>常数利率下分段曲线与连续贴现积分的等价性｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>常数利率下分段曲线与连续贴现积分的等价性</h1><p><a href="distribution-funding.html">分布风险与跨市场定价</a>　<a href="distribution-integrated.html">跨模型综合实验</a>　<a href="./">策略研究</a></p></header>
+<section><h2>研究问题</h2><p>每段票息积分乘段首贴现因子后相加。所有段利率相同，按几何级数望远镜求和，等价于一次全区间解析积分。零利率时使用连续极限。实验通过改变段数与期限，检验分段累积是否错误使用贴现率或漏计段首贴现。</p><p>关联方法：<a href="distribution-coupon-integral.html">coupon-integral</a>　<a href="distribution-midpoint-exp.html">midpoint-exp</a>。</p></section><section><h2>数学推导与可检验恒等式</h2><div class="equation">$$r(t)=r\ \Longrightarrow\ D(T)=e^{-rT},\quad V_c=c\int_0^T e^{-rt}dt=c(1-e^{-rT})/r$$</div><p>适用于连续现金流定价引擎的单一曲线验证。常数利率只是特殊情景，分段远期利率一般不可以简单平均后用于所有期中现金流。</p></section>
+<section><h2>参数输入与独立输出</h2><p>年化连续利率r、段数n、每段年长度dt、连续票息流量c。</p><p>分段模型票息现值、解析票息现值、分段本金现值、解析本金现值、两种总现值。</p><p>共20组确定性合成研究情景。<a href="distribution-integrated-coupon-piecewise.csv" download>下载完整输入数据</a>。每个场景保留输入向量和有序输出字段。</p><table><thead><tr><th>案例</th><th>输入参数</th></tr></thead><tbody><tr><td>1</td><td><code>-0.02 1 0.25 0.04</code></td></tr>
+<tr><td>2</td><td><code>-0.02 2 0.25 0.04</code></td></tr>
+<tr><td>3</td><td><code>-0.02 12 0.25 0.04</code></td></tr>
+<tr><td>4</td><td><code>-0.02 60 0.25 0.04</code></td></tr>
+<tr><td>5</td><td><code>0 1 0.25 0.04</code></td></tr>
+<tr><td>6</td><td><code>0 2 0.25 0.04</code></td></tr>
+<tr><td>7</td><td><code>0 12 0.25 0.04</code></td></tr>
+<tr><td>8</td><td><code>0 60 0.25 0.04</code></td></tr>
+<tr><td>9</td><td><code>0.01 1 0.25 0.04</code></td></tr>
+<tr><td>10</td><td><code>0.01 2 0.25 0.04</code></td></tr>
+<tr><td>11</td><td><code>0.01 12 0.25 0.04</code></td></tr>
+<tr><td>12</td><td><code>0.01 60 0.25 0.04</code></td></tr>
+<tr><td>13</td><td><code>0.05 1 0.25 0.04</code></td></tr>
+<tr><td>14</td><td><code>0.05 2 0.25 0.04</code></td></tr>
+<tr><td>15</td><td><code>0.05 12 0.25 0.04</code></td></tr>
+<tr><td>16</td><td><code>0.05 60 0.25 0.04</code></td></tr>
+<tr><td>17</td><td><code>0.2 1 0.25 0.04</code></td></tr>
+<tr><td>18</td><td><code>0.2 2 0.25 0.04</code></td></tr>
+<tr><td>19</td><td><code>0.2 12 0.25 0.04</code></td></tr>
+<tr><td>20</td><td><code>0.2 60 0.25 0.04</code></td></tr></tbody></table></section>
+<section><h2>C++17计算链</h2><pre><code>check(a.size()==4);double r=a[0],h=a[2],c=a[3];int n=integer(a[1],1,100);V x{double(n),h};for(int i=0;i&lt;n;i++)x.push_back(r);x.push_back(c);auto p=compute(&quot;coupon-integral&quot;,x);double T=n*h,e=c*expint(-r,0,T),d=std::exp(-r*T);return {p[1],e,p[2],d,p[0],e+d};</code></pre></section>
+<section><h2>Python独立参照</h2><pre><code>need(len(a)==4);r,n,h,c=a;n=integer(n,1,100);need(abs(r)&lt;=.5 and 0&lt;h&lt;=1 and 0&lt;=c&lt;=1)
+t=n*h;e=c*expint(-r,0,t);d=math.exp(-r*t)
+return [e,e,d,d,e+d,e+d]</code></pre></section>
+<section><h2>研究解释</h2><p>适用于连续现金流定价引擎的单一曲线验证。常数利率只是特殊情景，分段远期利率一般不可以简单平均后用于所有期中现金流。</p><p><a href="https://dlmf.nist.gov/3.5">相关理论来源</a>。模型结果由指定的合成情景和契约产生。</p></section><section><h2>双语言实验源码</h2><p><a href="../cpp/distribution_funding_experiments.cpp" download>C++17实验入口</a>　<a href="../cpp/distribution_funding.cpp" download>基础计算实现</a>　<a href="distribution_integrated.py" download>Python独立实验</a>　<a href="distribution_funding.py" download>基础参考实现</a>。</p><p>C++17实验入口链接基础计算源文件，使用DISTRIBUTION_FUNDING_LIBRARY宏关闭基础入口，两个文件编译为一个可执行程序。Python实验读取参数CSV并完整保存每行参数与输出。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

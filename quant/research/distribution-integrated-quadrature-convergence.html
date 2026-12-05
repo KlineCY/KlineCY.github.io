@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>连续现金流积分的中点、Simpson与外推误差｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>连续现金流积分的中点、Simpson与外推误差</h1><p><a href="distribution-funding.html">分布风险与跨市场定价</a>　<a href="distribution-integrated.html">跨模型综合实验</a>　<a href="./">策略研究</a></p></header>
+<section><h2>研究问题</h2><p>将光滑函数的复合公式误差按步长展开；二阶及四阶主误差决定加倍分割数时的典型收敛率。Richardson线性组合消去四阶误差项。实验分别计算误差，不用误差比避免解析或舍入误差接近零时分母不稳定。</p><p>关联方法：<a href="distribution-midpoint-exp.html">midpoint-exp</a>　<a href="distribution-simpson-richardson.html">simpson-richardson</a>。</p></section><section><h2>数学推导与可检验恒等式</h2><div class="equation">$$E_M(h)=O(h^2),\quad E_S(h)=O(h^4),\quad \frac{16S(h/2)-S(h)}{15}=I+O(h^6)$$</div><p>贴现现金流的平滑区间适合此比较；实际票息跳跃、折点及违约时点必须先分段。高精度网格误差不一定继续单调下降，因为舍入误差存在。</p></section>
+<section><h2>参数输入与独立输出</h2><p>k、积分上下限a,b、偶数n。</p><p>中点误差、加倍后误差、Simpson误差、加倍后误差、Richardson误差、解析积分。</p><p>共30组确定性合成研究情景。<a href="distribution-integrated-quadrature-convergence.csv" download>下载完整输入数据</a>。每个场景保留输入向量和有序输出字段。</p><table><thead><tr><th>案例</th><th>输入参数</th></tr></thead><tbody><tr><td>1</td><td><code>-2 0 2 2</code></td></tr>
+<tr><td>2</td><td><code>-2 0 2 4</code></td></tr>
+<tr><td>3</td><td><code>-2 0 2 8</code></td></tr>
+<tr><td>4</td><td><code>-2 0 2 16</code></td></tr>
+<tr><td>5</td><td><code>-2 0 2 32</code></td></tr>
+<tr><td>6</td><td><code>-2 0 2 64</code></td></tr>
+<tr><td>7</td><td><code>-0.5 0 2 2</code></td></tr>
+<tr><td>8</td><td><code>-0.5 0 2 4</code></td></tr>
+<tr><td>9</td><td><code>-0.5 0 2 8</code></td></tr>
+<tr><td>10</td><td><code>-0.5 0 2 16</code></td></tr>
+<tr><td>11</td><td><code>-0.5 0 2 32</code></td></tr>
+<tr><td>12</td><td><code>-0.5 0 2 64</code></td></tr>
+<tr><td>13</td><td><code>0 0 2 2</code></td></tr>
+<tr><td>14</td><td><code>0 0 2 4</code></td></tr>
+<tr><td>15</td><td><code>0 0 2 8</code></td></tr>
+<tr><td>16</td><td><code>0 0 2 16</code></td></tr>
+<tr><td>17</td><td><code>0 0 2 32</code></td></tr>
+<tr><td>18</td><td><code>0 0 2 64</code></td></tr>
+<tr><td>19</td><td><code>0.5 0 2 2</code></td></tr>
+<tr><td>20</td><td><code>0.5 0 2 4</code></td></tr>
+<tr><td>21</td><td><code>0.5 0 2 8</code></td></tr>
+<tr><td>22</td><td><code>0.5 0 2 16</code></td></tr>
+<tr><td>23</td><td><code>0.5 0 2 32</code></td></tr>
+<tr><td>24</td><td><code>0.5 0 2 64</code></td></tr>
+<tr><td>25</td><td><code>2 0 2 2</code></td></tr>
+<tr><td>26</td><td><code>2 0 2 4</code></td></tr>
+<tr><td>27</td><td><code>2 0 2 8</code></td></tr>
+<tr><td>28</td><td><code>2 0 2 16</code></td></tr>
+<tr><td>29</td><td><code>2 0 2 32</code></td></tr>
+<tr><td>30</td><td><code>2 0 2 64</code></td></tr></tbody></table></section>
+<section><h2>C++17计算链</h2><pre><code>check(a.size()==4);auto m=compute(&quot;midpoint-exp&quot;,a),s=compute(&quot;simpson-richardson&quot;,a);return {m[2],m[3],std::abs(s[0]-s[3]),std::abs(s[1]-s[3]),std::abs(s[2]-s[3]),s[3]};</code></pre></section>
+<section><h2>Python独立参照</h2><pre><code>need(len(a)==4);m=compute(&quot;midpoint-exp&quot;,a);s=compute(&quot;simpson-richardson&quot;,a)
+return [m[2],m[3],abs(s[0]-s[3]),abs(s[1]-s[3]),abs(s[2]-s[3]),s[3]]</code></pre></section>
+<section><h2>研究解释</h2><p>贴现现金流的平滑区间适合此比较；实际票息跳跃、折点及违约时点必须先分段。高精度网格误差不一定继续单调下降，因为舍入误差存在。</p><p><a href="https://dlmf.nist.gov/3.5">相关理论来源</a>。模型结果由指定的合成情景和契约产生。</p></section><section><h2>双语言实验源码</h2><p><a href="../cpp/distribution_funding_experiments.cpp" download>C++17实验入口</a>　<a href="../cpp/distribution_funding.cpp" download>基础计算实现</a>　<a href="distribution_integrated.py" download>Python独立实验</a>　<a href="distribution_funding.py" download>基础参考实现</a>。</p><p>C++17实验入口链接基础计算源文件，使用DISTRIBUTION_FUNDING_LIBRARY宏关闭基础入口，两个文件编译为一个可执行程序。Python实验读取参数CSV并完整保存每行参数与输出。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

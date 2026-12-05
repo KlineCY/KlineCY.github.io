@@ -137,6 +137,7 @@ V compute(const std::string& name,const V& a){
     }
     throw std::invalid_argument("unknown method");
 }
+#ifndef DISTRIBUTION_FUNDING_LIBRARY
 int main(int argc,char** argv){
     try{
         if(argc<2)throw std::invalid_argument("method and numeric inputs required");
@@ -154,3 +155,4 @@ int main(int argc,char** argv){
         std::cout<<'\n';
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }
+#endif

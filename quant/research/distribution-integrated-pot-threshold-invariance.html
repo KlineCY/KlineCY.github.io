@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>POT阈值迁移下的VaR和ES一致性｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>POT阈值迁移下的VaR和ES一致性</h1><p><a href="distribution-funding.html">分布风险与跨市场定价</a>　<a href="distribution-integrated.html">跨模型综合实验</a>　<a href="./">策略研究</a></p></header>
+<section><h2>研究问题</h2><p>将无条件尾部概率表达式中的原阈值替换为新阈值，使用GPD阈值稳定性分解，得到相同尾概率。因此同一alpha位于新阈值上方时，分位数和超过该分位数的条件分布保持一致。C++分别调用阈值迁移与两次POT；参考实现直接保留原VaR/ES作为不变量。</p><p>关联方法：<a href="distribution-gpd-threshold-stability.html">gpd-threshold-stability</a>　<a href="distribution-pot-var-es.html">pot-var-es</a>。</p></section><section><h2>数学推导与可检验恒等式</h2><div class="equation">$$p'=p\bar F_\beta(h),\quad \beta'=\beta+\xi h,\quad u'=u+h,\quad v_\alpha(u,p,\xi,\beta)=v_\alpha(u',p',\xi,\beta')$$</div><p>实际估计中，参数来自各自阈值的有限样本，一致性只是一种模型诊断。若高阈值导致alpha不再位于外推区间，则拒绝输入。</p></section>
+<section><h2>参数输入与独立输出</h2><p>原阈值u、超阈概率p、xi、beta、阈值增量h、alpha。</p><p>迁移前VaR/ES、迁移后VaR/ES、新超阈概率、新尺度。</p><p>共20组确定性合成研究情景。<a href="distribution-integrated-pot-threshold-invariance.csv" download>下载完整输入数据</a>。每个场景保留输入向量和有序输出字段。</p><table><thead><tr><th>案例</th><th>输入参数</th></tr></thead><tbody><tr><td>1</td><td><code>3 0.1 -0.4 2 0 0.99</code></td></tr>
+<tr><td>2</td><td><code>3 0.1 -0.4 2 0.2 0.99</code></td></tr>
+<tr><td>3</td><td><code>3 0.1 -0.4 2 0.7 0.99</code></td></tr>
+<tr><td>4</td><td><code>3 0.1 -0.4 2 1 0.99</code></td></tr>
+<tr><td>5</td><td><code>3 0.1 0 2 0 0.99</code></td></tr>
+<tr><td>6</td><td><code>3 0.1 0 2 0.2 0.99</code></td></tr>
+<tr><td>7</td><td><code>3 0.1 0 2 0.7 0.99</code></td></tr>
+<tr><td>8</td><td><code>3 0.1 0 2 1 0.99</code></td></tr>
+<tr><td>9</td><td><code>3 0.1 0.2 2 0 0.99</code></td></tr>
+<tr><td>10</td><td><code>3 0.1 0.2 2 0.2 0.99</code></td></tr>
+<tr><td>11</td><td><code>3 0.1 0.2 2 0.7 0.99</code></td></tr>
+<tr><td>12</td><td><code>3 0.1 0.2 2 1 0.99</code></td></tr>
+<tr><td>13</td><td><code>3 0.1 0.5 2 0 0.99</code></td></tr>
+<tr><td>14</td><td><code>3 0.1 0.5 2 0.2 0.99</code></td></tr>
+<tr><td>15</td><td><code>3 0.1 0.5 2 0.7 0.99</code></td></tr>
+<tr><td>16</td><td><code>3 0.1 0.5 2 1 0.99</code></td></tr>
+<tr><td>17</td><td><code>3 0.1 0.85 2 0 0.99</code></td></tr>
+<tr><td>18</td><td><code>3 0.1 0.85 2 0.2 0.99</code></td></tr>
+<tr><td>19</td><td><code>3 0.1 0.85 2 0.7 0.99</code></td></tr>
+<tr><td>20</td><td><code>3 0.1 0.85 2 1 0.99</code></td></tr></tbody></table></section>
+<section><h2>C++17计算链</h2><pre><code>check(a.size()==6);double u=a[0],p=a[1],x=a[2],b=a[3],h=a[4],q=a[5];auto z=compute(&quot;gpd-threshold-stability&quot;,{x,b,h,0}),v=compute(&quot;pot-var-es&quot;,{u,p,x,b,q}),w=compute(&quot;pot-var-es&quot;,{u+h,p*z[1],x,z[0],q});return {v[0],v[1],w[0],w[1],p*z[1],z[0]};</code></pre></section>
+<section><h2>Python独立参照</h2><pre><code>need(len(a)==6);u,p,x,b,h,q=a
+z=compute(&quot;gpd-threshold-stability&quot;,[x,b,h,0]);v=compute(&quot;pot-var-es&quot;,[u,p,x,b,q])
+need(q&gt;1-p*z[1])
+return [v[0],v[1],v[0],v[1],p*z[1],z[0]]</code></pre></section>
+<section><h2>研究解释</h2><p>实际估计中，参数来自各自阈值的有限样本，一致性只是一种模型诊断。若高阈值导致alpha不再位于外推区间，则拒绝输入。</p><p><a href="https://www.hec.usace.army.mil/confluence/sspdocs/sspum/2.3/distribution-fitting-analysis/distribution-fitting-and-parameter-estimation">相关理论来源</a>。模型结果由指定的合成情景和契约产生。</p></section><section><h2>双语言实验源码</h2><p><a href="../cpp/distribution_funding_experiments.cpp" download>C++17实验入口</a>　<a href="../cpp/distribution_funding.cpp" download>基础计算实现</a>　<a href="distribution_integrated.py" download>Python独立实验</a>　<a href="distribution_funding.py" download>基础参考实现</a>。</p><p>C++17实验入口链接基础计算源文件，使用DISTRIBUTION_FUNDING_LIBRARY宏关闭基础入口，两个文件编译为一个可执行程序。Python实验读取参数CSV并完整保存每行参数与输出。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>
