@@ -1,0 +1,37 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>无等待多服务台的Erlang B损失系统｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>无等待多服务台的Erlang B损失系统</h1><p><a href="process-research.html">随机过程、分布运输与稳健推断</a>　<a href="./">策略研究</a></p></header><section><p><a href="process-queues.html">随机排队、容量约束与服务成本</a>　<a href="process-results.html?study=erlang-b-loss">数值研究</a></p><h2>模型与定义域</h2><p>输入：lambda、单服务台mu、服务台数c。</p><p>输出：阻塞概率、接纳率、平均忙碌服务台数、平均利用率、损失到达率。</p><p>lambda,mu>0；1≤c≤100；lambda/mu≤1000。</p></section><section><h2>数学推导</h2><div class="equation">$$B_0(a)=1,\quad B_j(a)=\frac{a B_{j-1}(a)}{j+a B_{j-1}(a)},\quad a=\lambda/\mu$$</div><p>无等待系统的状态支持为0至c，平稳质量与a^j/j!成正比。将最后一项除以当前归一化常数，并用上一容量的阻塞概率消去前一归一化常数，得到稳定递推。独立参考用对数阶乘构造完整截断Poisson质量并直接求平均忙碌数。</p><div class="equation">$$\lambda_{\rm eff}=\lambda(1-B_c),\quad E[J]=a(1-B_c)$$</div><p>与Erlang C不同，满容量到达直接被拒绝而非等待。容量规划需区分损失事件与排队延迟；到达过程和服务时长分布是模型假设。</p></section><section><h2>算法与独立参考</h2><h3>C++17核心</h3><pre><code>check(a.size()==3&amp;&amp;a[0]&gt;0&amp;&amp;a[1]&gt;0);double l=a[0],m=a[1],v=l/m;int c=integer(a[2],1,100);check(v&lt;=1000);double B=1;for(int j=1;j&lt;=c;j++)B=v*B/(j+v*B);double f=l*(1-B);return {B,f,f/m,f/(m*c),l*B};</code></pre><h3>Python参考</h3><pre><code>need(len(a)==3 and a[0]&gt;0 and a[1]&gt;0);l,m=a[:2];c=integer(a[2],1,100);v=l/m;need(v&lt;=1000);q=[j*math.log(v)-math.lgamma(j+1) for j in range(c+1)];b=max(q);p=[math.exp(x-b) for x in q];s=sum(p);p=[x/s for x in p];B=p[-1];L=sum(j*x for j,x in enumerate(p))
+return [B,m*L,L,L/c,l*B]</code></pre><p><a href="../cpp/process_research.cpp" download>完整C++17源码</a>　<a href="process_research.py" download>完整Python参考</a>。</p></section><section><h2>参数实验</h2><p>接口名：<code>erlang-b-loss</code>。36组确定性合成情景。</p><table><thead><tr><th>案例</th><th>参数</th></tr></thead><tbody><tr><td>1</td><td><code>0.1 1 1</code></td></tr>
+<tr><td>2</td><td><code>1 1 1</code></td></tr>
+<tr><td>3</td><td><code>5 1 1</code></td></tr>
+<tr><td>4</td><td><code>20 1 1</code></td></tr>
+<tr><td>5</td><td><code>100 1 1</code></td></tr>
+<tr><td>6</td><td><code>500 1 1</code></td></tr>
+<tr><td>7</td><td><code>0.1 1 2</code></td></tr>
+<tr><td>8</td><td><code>1 1 2</code></td></tr>
+<tr><td>9</td><td><code>5 1 2</code></td></tr>
+<tr><td>10</td><td><code>20 1 2</code></td></tr>
+<tr><td>11</td><td><code>100 1 2</code></td></tr>
+<tr><td>12</td><td><code>500 1 2</code></td></tr>
+<tr><td>13</td><td><code>0.1 1 5</code></td></tr>
+<tr><td>14</td><td><code>1 1 5</code></td></tr>
+<tr><td>15</td><td><code>5 1 5</code></td></tr>
+<tr><td>16</td><td><code>20 1 5</code></td></tr>
+<tr><td>17</td><td><code>100 1 5</code></td></tr>
+<tr><td>18</td><td><code>500 1 5</code></td></tr>
+<tr><td>19</td><td><code>0.1 1 10</code></td></tr>
+<tr><td>20</td><td><code>1 1 10</code></td></tr>
+<tr><td>21</td><td><code>5 1 10</code></td></tr>
+<tr><td>22</td><td><code>20 1 10</code></td></tr>
+<tr><td>23</td><td><code>100 1 10</code></td></tr>
+<tr><td>24</td><td><code>500 1 10</code></td></tr>
+<tr><td>25</td><td><code>0.1 1 50</code></td></tr>
+<tr><td>26</td><td><code>1 1 50</code></td></tr>
+<tr><td>27</td><td><code>5 1 50</code></td></tr>
+<tr><td>28</td><td><code>20 1 50</code></td></tr>
+<tr><td>29</td><td><code>100 1 50</code></td></tr>
+<tr><td>30</td><td><code>500 1 50</code></td></tr>
+<tr><td>31</td><td><code>0.1 1 100</code></td></tr>
+<tr><td>32</td><td><code>1 1 100</code></td></tr>
+<tr><td>33</td><td><code>5 1 100</code></td></tr>
+<tr><td>34</td><td><code>20 1 100</code></td></tr>
+<tr><td>35</td><td><code>100 1 100</code></td></tr>
+<tr><td>36</td><td><code>500 1 100</code></td></tr></tbody></table><p><a href="process-grid-queues.csv" download>本领域输入网格</a></p></section><section><h2>参考资料</h2><p><a href="https://amplab.cs.berkeley.edu/courses/queue/q_30iqt.htm">UC Berkeley：排队理论</a>。以上推导以明确模型假设为依据。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>
