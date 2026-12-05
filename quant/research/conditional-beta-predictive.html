@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Beta后验与未来成功次数的预测分布｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>Beta后验与未来成功次数的预测分布</h1><p><a href="conditional-research.html">条件分布、定价与研究识别</a>　<a href="./">策略研究</a>　<a href="../cpp/">C++研究工具</a></p></header>
+<section><p><a href="conditional-bayes.html">Bayesian预测分布与模型证据</a>　<a href="conditional-theory-bayes.html">贯通理论</a>　<a href="conditional-experiments.html">联合实验</a></p><h2>定义与输入</h2><p>先验alpha、beta、历史成功s、失败f、未来试验数m。</p><p>0.1≤alpha,beta≤100；s,f为0至100的整数；1≤m≤30。</p><p>输出：后验参数、预测均值/方差、0至m的预测PMF。</p></section>
+<section><h2>基本数学关系</h2><div class="equation">$$\theta\mid D\sim\operatorname{Beta}(a+s,b+f),\quad P(K=k\mid D)=\binom mk\frac{B(A+k,B+m-k)}{B(A,B)}$$</div><div class="equation">$$E[K]=m\frac A{A+B},\quad\operatorname{Var}(K)=m\frac{AB(A+B+m)}{(A+B)^2(A+B+1)}$$</div><p>将Bernoulli似然乘Beta先验后指数分别加上成功与失败计数。未来条件于theta服从Binomial，积分theta得到Beta-binomial。全期望及全方差给出预测矩；原生用log-Gamma积分表达，参考从首项概率按相邻概率比递推。</p></section>
+<section><h2>研究应用与边界</h2><p>用于未知事件概率下的预测，参数不确定性导致未来事件无条件相关；不能将后验均值代入Binomial后仍宣称得到完整Bayesian预测。</p></section>
+<section><h2>参数实验</h2><p>接口方法名：<code>beta-predictive</code>。每组完整输入均与独立参考逐坐标比较。</p><table><thead><tr><th>案例</th><th>输入向量</th></tr></thead><tbody><tr><td>1</td><td><code>0.5 2 3 7 1</code></td></tr>
+<tr><td>2</td><td><code>0.5 2 3 7 5</code></td></tr>
+<tr><td>3</td><td><code>0.5 2 3 7 20</code></td></tr>
+<tr><td>4</td><td><code>1 2 3 7 1</code></td></tr>
+<tr><td>5</td><td><code>1 2 3 7 5</code></td></tr>
+<tr><td>6</td><td><code>1 2 3 7 20</code></td></tr>
+<tr><td>7</td><td><code>2 2 3 7 1</code></td></tr>
+<tr><td>8</td><td><code>2 2 3 7 5</code></td></tr>
+<tr><td>9</td><td><code>2 2 3 7 20</code></td></tr>
+<tr><td>10</td><td><code>5 2 3 7 1</code></td></tr>
+<tr><td>11</td><td><code>5 2 3 7 5</code></td></tr>
+<tr><td>12</td><td><code>5 2 3 7 20</code></td></tr></tbody></table></section>
+<section><h2>C++17核心实现</h2><pre><code>check(a.size()==5&amp;&amp;a[0]&gt;=.1&amp;&amp;a[0]&lt;=100&amp;&amp;a[1]&gt;=.1&amp;&amp;a[1]&lt;=100);double A=a[0]+integer(a[2],0,100),B=a[1]+integer(a[3],0,100);int m=integer(a[4],1,30);V o{A,B,m*A/(A+B),m*A*B*(A+B+m)/(sq(A+B)*(A+B+1))};for(int k=0;k&lt;=m;k++)o.push_back(std::exp(lchoose(m,k)+lbeta(A+k,B+m-k)-lbeta(A,B)));return o;</code></pre></section><section><h2>Python参考实现</h2><pre><code>need(len(a)==5 and .1&lt;=a[0]&lt;=100 and .1&lt;=a[1]&lt;=100);A=a[0]+integer(a[2],0,100);B=a[1]+integer(a[3],0,100);m=integer(a[4],1,30)
+p=[math.prod((B+i)/(A+B+i) for i in range(m))]
+for k in range(m): p.append(p[-1]*(m-k)/(k+1)*(A+k)/(B+m-k-1))
+mu=sum(k*x for k,x in enumerate(p));var=sum((k-mu)**2*x for k,x in enumerate(p))
+return [A,B,mu,var]+p</code></pre></section>
+<section><h2>可复现计算</h2><p><a href="../cpp/conditional_probability.cpp" download>C++17完整计算接口</a>　<a href="conditional_probability.py" download>Python独立参考</a>　<a href="conditional-probability-cases.json" download>完整参数与定义域样例</a>。</p><p>统一入口接收方法名与空格分隔的数值参数。结果按本章规定的顺序返回逗号分隔的双精度数值。数据均为确定性合成输入，不代表实际市场业绩。</p></section><section><h2>理论资料</h2><p><a href="https://www.tandfonline.com/doi/full/10.1080/10691898.2020.1847008">参考资料1</a></p><p><a href="https://gnpalencia.org/cprior/formulas_models_normal.html">参考资料2</a></p><p>公式为基于明确数学假设的独立推导。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

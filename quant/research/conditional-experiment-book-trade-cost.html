@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>静态盘口执行成本与成交有效价差分解｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>静态盘口执行成本与成交有效价差分解</h1><p><a href="conditional-research.html">研究总览</a>　<a href="conditional-theory.html">理论课程</a>　<a href="conditional-experiments.html">联合实验</a></p></header>
+<section><h2>研究机制</h2><p>静态盘口给出平均执行价及实际成交量；将聚合成交视作一个买入成交并使用共同初始中间价，计算有效与实现价差。由于分母固定，按各档成交量加权的逐笔价差与VWAP价差等价。</p><div class="equation">$$ES=2(VWAP/M-1),\quad RS=2(VWAP-M^+)/M,\quad PI=2(M^+-M)/M$$</div><p>基础计算：<a href="conditional-depth-elasticity.html">depth-elasticity</a>　<a href="conditional-spread-impact-decomposition.html">spread-impact-decomposition</a>。</p></section>
+<section><h2>输入输出与完整情景</h2><p>n、中间价M、买入目标Q、未来中间价M+、n个卖价及深度。</p><p>成交量、VWAP、未成交量、盘口相对成本、有效价差、实现价差、价格冲击。</p><p><a href="conditional-experiment-book-trade-cost.csv" download>下载完整输入网格</a>。接口名：<code>book-trade-cost</code>。</p><table><thead><tr><th>案例</th><th>输入向量</th></tr></thead><tbody><tr><td>1</td><td><code>4 100 1 99.9 100.01 100.02 100.05 100.1 10 20 30 40</code></td></tr>
+<tr><td>2</td><td><code>4 100 1 100 100.01 100.02 100.05 100.1 10 20 30 40</code></td></tr>
+<tr><td>3</td><td><code>4 100 1 100.2 100.01 100.02 100.05 100.1 10 20 30 40</code></td></tr>
+<tr><td>4</td><td><code>4 100 10 99.9 100.01 100.02 100.05 100.1 10 20 30 40</code></td></tr>
+<tr><td>5</td><td><code>4 100 10 100 100.01 100.02 100.05 100.1 10 20 30 40</code></td></tr>
+<tr><td>6</td><td><code>4 100 10 100.2 100.01 100.02 100.05 100.1 10 20 30 40</code></td></tr>
+<tr><td>7</td><td><code>4 100 20 99.9 100.01 100.02 100.05 100.1 10 20 30 40</code></td></tr>
+<tr><td>8</td><td><code>4 100 20 100 100.01 100.02 100.05 100.1 10 20 30 40</code></td></tr>
+<tr><td>9</td><td><code>4 100 20 100.2 100.01 100.02 100.05 100.1 10 20 30 40</code></td></tr>
+<tr><td>10</td><td><code>4 100 30 99.9 100.01 100.02 100.05 100.1 10 20 30 40</code></td></tr>
+<tr><td>11</td><td><code>4 100 30 100 100.01 100.02 100.05 100.1 10 20 30 40</code></td></tr>
+<tr><td>12</td><td><code>4 100 30 100.2 100.01 100.02 100.05 100.1 10 20 30 40</code></td></tr>
+<tr><td>13</td><td><code>4 100 40 99.9 100.01 100.02 100.05 100.1 10 20 30 40</code></td></tr>
+<tr><td>14</td><td><code>4 100 40 100 100.01 100.02 100.05 100.1 10 20 30 40</code></td></tr>
+<tr><td>15</td><td><code>4 100 40 100.2 100.01 100.02 100.05 100.1 10 20 30 40</code></td></tr>
+<tr><td>16</td><td><code>4 100 70 99.9 100.01 100.02 100.05 100.1 10 20 30 40</code></td></tr>
+<tr><td>17</td><td><code>4 100 70 100 100.01 100.02 100.05 100.1 10 20 30 40</code></td></tr>
+<tr><td>18</td><td><code>4 100 70 100.2 100.01 100.02 100.05 100.1 10 20 30 40</code></td></tr>
+<tr><td>19</td><td><code>4 100 100 99.9 100.01 100.02 100.05 100.1 10 20 30 40</code></td></tr>
+<tr><td>20</td><td><code>4 100 100 100 100.01 100.02 100.05 100.1 10 20 30 40</code></td></tr>
+<tr><td>21</td><td><code>4 100 100 100.2 100.01 100.02 100.05 100.1 10 20 30 40</code></td></tr>
+<tr><td>22</td><td><code>4 100 200 99.9 100.01 100.02 100.05 100.1 10 20 30 40</code></td></tr>
+<tr><td>23</td><td><code>4 100 200 100 100.01 100.02 100.05 100.1 10 20 30 40</code></td></tr>
+<tr><td>24</td><td><code>4 100 200 100.2 100.01 100.02 100.05 100.1 10 20 30 40</code></td></tr></tbody></table></section>
+<section><h2>C++17计算链</h2><pre><code>check(a.size()&gt;=4);int n=integer(a[0],1,100);check(a.size()==4+2u*n&amp;&amp;a[3]&gt;0);V x{double(n),a[1],a[2]};x.insert(x.end(),a.begin()+4,a.end());auto z=M("depth-elasticity",x),v=M("spread-impact-decomposition",{1,z[1],a[1],a[3],1,z[0]});return {z[0],z[1],z[3],z[2],v[0],v[1],v[2]};</code></pre></section><section><h2>Python独立参照</h2><pre><code>n=integer(a[0],1,100);need(len(a)==4+2*n and a[3]&gt;0);M,Q,F=a[1:4];z=markets_compute("depth-elasticity",[n,M,Q]+a[4:]);v=z[1];r=2*(v-F)/M;p=2*(F-M)/M
+return [z[0],v,z[3],z[2],r+p,r,p]</code></pre></section><section><h2>金融及研究解释</h2><p>真实执行不能假定未来中间价由本订单单独决定。价格冲击分量只描述给定未来价格下的markout，不是因果冲击。</p><p><a href="https://doi.org/10.1111/joes.12385">理论来源</a></p></section><section><h2>完整实验源码</h2><p><a href="../cpp/conditional_experiments.cpp" download>C++17联合实验入口</a>　<a href="../cpp/conditional_probability.cpp" download>概率与统计基础实现</a>　<a href="../cpp/conditional_markets.cpp" download>金融与识别基础实现</a>　<a href="conditional_experiments.py" download>Python实验参照</a>　<a href="conditional_probability.py" download>概率参照</a>　<a href="conditional_markets.py" download>市场参照</a>。</p><p>编译联合实验时链接三个C++17文件，分别定义CONDITIONAL_PROBABILITY_LIBRARY及CONDITIONAL_MARKETS_LIBRARY宏，使两个基础计算文件仅提供函数入口。全部数据为确定性合成研究输入。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

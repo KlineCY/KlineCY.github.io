@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>给定总成功数的条件边际概率｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>给定总成功数的条件边际概率</h1><p><a href="conditional-research.html">条件分布、定价与研究识别</a>　<a href="./">策略研究</a>　<a href="../cpp/">C++研究工具</a></p></header>
+<section><p><a href="conditional-lattice.html">离散概率与格点分布</a>　<a href="conditional-theory-lattice.html">贯通理论</a>　<a href="conditional-experiments.html">联合实验</a></p><h2>定义与输入</h2><p>n、总成功数k、n个独立Bernoulli概率。</p><p>2≤n≤12；0≤k≤n；条件事件概率严格为正。</p><p>输出：总成功数的概率、n个条件成功概率及其总和。</p></section>
+<section><h2>基本数学关系</h2><div class="equation">$$P(B_i=1\mid S=k)=\frac{p_i P(S_{-i}=k-1)}{P(S=k)}$$</div><div class="equation">$$\sum_i P(B_i=1\mid S=k)=E[S\mid S=k]=k$$</div><p>先计算去掉第i个Bernoulli变量后的分布。利用独立性，分子等于p_i乘其余事件恰好成功k−1次的概率。条件边际一般不再独立；总和必须等于已知成功数。Python一次遍历状态，累积所有满足条件的状态概率。</p></section>
+<section><h2>研究应用与边界</h2><p>可解释给定损失事件总数时各风险对象的条件贡献；不是通过总数直接推断因果关系。</p></section>
+<section><h2>参数实验</h2><p>接口方法名：<code>conditional-bernoulli</code>。每组完整输入均与独立参考逐坐标比较。</p><table><thead><tr><th>案例</th><th>输入向量</th></tr></thead><tbody><tr><td>1</td><td><code>4 0 0.1 0.2 0.6 0.9</code></td></tr>
+<tr><td>2</td><td><code>4 1 0.1 0.2 0.6 0.9</code></td></tr>
+<tr><td>3</td><td><code>4 2 0.1 0.2 0.6 0.9</code></td></tr>
+<tr><td>4</td><td><code>4 3 0.1 0.2 0.6 0.9</code></td></tr>
+<tr><td>5</td><td><code>4 4 0.1 0.2 0.6 0.9</code></td></tr>
+<tr><td>6</td><td><code>4 0 0.3 0.2 0.6 0.9</code></td></tr>
+<tr><td>7</td><td><code>4 1 0.3 0.2 0.6 0.9</code></td></tr>
+<tr><td>8</td><td><code>4 2 0.3 0.2 0.6 0.9</code></td></tr>
+<tr><td>9</td><td><code>4 3 0.3 0.2 0.6 0.9</code></td></tr>
+<tr><td>10</td><td><code>4 4 0.3 0.2 0.6 0.9</code></td></tr>
+<tr><td>11</td><td><code>4 0 0.5 0.2 0.6 0.9</code></td></tr>
+<tr><td>12</td><td><code>4 1 0.5 0.2 0.6 0.9</code></td></tr>
+<tr><td>13</td><td><code>4 2 0.5 0.2 0.6 0.9</code></td></tr>
+<tr><td>14</td><td><code>4 3 0.5 0.2 0.6 0.9</code></td></tr>
+<tr><td>15</td><td><code>4 4 0.5 0.2 0.6 0.9</code></td></tr>
+<tr><td>16</td><td><code>4 0 0.8 0.2 0.6 0.9</code></td></tr>
+<tr><td>17</td><td><code>4 1 0.8 0.2 0.6 0.9</code></td></tr>
+<tr><td>18</td><td><code>4 2 0.8 0.2 0.6 0.9</code></td></tr>
+<tr><td>19</td><td><code>4 3 0.8 0.2 0.6 0.9</code></td></tr>
+<tr><td>20</td><td><code>4 4 0.8 0.2 0.6 0.9</code></td></tr></tbody></table></section>
+<section><h2>C++17核心实现</h2><pre><code>check(a.size()&gt;=2);int n=integer(a[0],2,12),k=integer(a[1],0,n);check(a.size()==2u+n);for(int i=0;i&lt;n;i++)check(prob(a[2+i]));auto mass=[&amp;](int skip,int z){if(z&lt;0)return 0.0;V f(n+1);f[0]=1;for(int i=0;i&lt;n;i++)if(i!=skip){double p=a[2+i];for(int j=n;j&gt;0;j--)f[j]=(1-p)*f[j]+p*f[j-1];f[0]*=1-p;}return f[z];};double d=mass(-1,k);check(d&gt;0);V r{d};double s=0;for(int i=0;i&lt;n;i++){double q=a[2+i]*mass(i,k-1)/d;r.push_back(q);s+=q;}r.push_back(s);return r;</code></pre></section><section><h2>Python参考实现</h2><pre><code>n=integer(a[0],2,12);k=integer(a[1],0,n);need(len(a)==2+n);p=a[2:];need(all(prob(x) for x in p));d=0.;v=[0.]*n
+for bits in itertools.product((0,1),repeat=n):
+ if sum(bits)!=k: continue
+ w=math.prod(q if b else 1-q for q,b in zip(p,bits));d+=w
+ for i,b in enumerate(bits): v[i]+=b*w
+need(d&gt;0);v=[x/d for x in v]
+return [d]+v+[sum(v)]</code></pre></section>
+<section><h2>可复现计算</h2><p><a href="../cpp/conditional_probability.cpp" download>C++17完整计算接口</a>　<a href="conditional_probability.py" download>Python独立参考</a>　<a href="conditional-probability-cases.json" download>完整参数与定义域样例</a>。</p><p>统一入口接收方法名与空格分隔的数值参数。结果按本章规定的顺序返回逗号分隔的双精度数值。数据均为确定性合成输入，不代表实际市场业绩。</p></section><section><h2>理论资料</h2><p><a href="https://doi.org/10.1016/j.csda.2012.10.006">参考资料1</a></p><p><a href="https://www.cambridge.org/core/journals/astin-bulletin-journal-of-the-iaa/article/evaluating-compound-generalized-poisson-distributions-recursively/F8A79DFF4C1DABE7FBD45BA80053947D">参考资料2</a></p><p>公式为基于明确数学假设的独立推导。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

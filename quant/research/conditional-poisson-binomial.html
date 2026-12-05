@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>异质Bernoulli和的精确概率质量｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>异质Bernoulli和的精确概率质量</h1><p><a href="conditional-research.html">条件分布、定价与研究识别</a>　<a href="./">策略研究</a>　<a href="../cpp/">C++研究工具</a></p></header>
+<section><p><a href="conditional-lattice.html">离散概率与格点分布</a>　<a href="conditional-theory-lattice.html">贯通理论</a>　<a href="conditional-experiments.html">联合实验</a></p><h2>定义与输入</h2><p>n、n个成功概率。</p><p>1≤n≤12；概率在[0,1]内。</p><p>输出：从0至n的PMF、均值、方差。</p></section>
+<section><h2>基本数学关系</h2><div class="equation">$$G(z)=\prod_{i=1}^n(1-p_i+p_i z),\qquad P(S=k)=[z^k]G(z)$$</div><div class="equation">$$f_i(k)=(1-p_i)f_{i-1}(k)+p_i f_{i-1}(k-1),\quad E[S]=\sum_i p_i,\quad \operatorname{Var}(S)=\sum_i p_i(1-p_i)$$</div><p>概率生成函数乘积来自独立性。新增一个Bernoulli变量时，将上一期同一格点和前一格点分别按失败与成功概率加权。初始质量全部位于0，递推质量和保持1。原生实现采用倒序动态规划，Python遍历全部二进制结果并按成功次数汇总。复杂度分别为O(n²)和O(n2ⁿ)。</p></section>
+<section><h2>研究应用与边界</h2><p>适合独立异质事件计数与离散信用事件基准；共同风险因子会破坏无条件独立性。若给定因子条件独立，应先条件计算再积分。</p></section>
+<section><h2>参数实验</h2><p>接口方法名：<code>poisson-binomial</code>。每组完整输入均与独立参考逐坐标比较。</p><table><thead><tr><th>案例</th><th>输入向量</th></tr></thead><tbody><tr><td>1</td><td><code>4 0 0.2 0.7 1</code></td></tr>
+<tr><td>2</td><td><code>6 0 0 0.1 0.3 0.6 0.8</code></td></tr>
+<tr><td>3</td><td><code>4 0.05 0.2 0.7 0.95</code></td></tr>
+<tr><td>4</td><td><code>6 0.05 0.05 0.1 0.3 0.6 0.8</code></td></tr>
+<tr><td>5</td><td><code>4 0.15 0.2 0.7 0.85</code></td></tr>
+<tr><td>6</td><td><code>6 0.15 0.15 0.1 0.3 0.6 0.8</code></td></tr>
+<tr><td>7</td><td><code>4 0.35 0.2 0.7 0.65</code></td></tr>
+<tr><td>8</td><td><code>6 0.35 0.35 0.1 0.3 0.6 0.8</code></td></tr>
+<tr><td>9</td><td><code>4 0.5 0.2 0.7 0.5</code></td></tr>
+<tr><td>10</td><td><code>6 0.5 0.5 0.1 0.3 0.6 0.8</code></td></tr>
+<tr><td>11</td><td><code>4 0.75 0.2 0.7 0.25</code></td></tr>
+<tr><td>12</td><td><code>6 0.75 0.75 0.1 0.3 0.6 0.8</code></td></tr>
+<tr><td>13</td><td><code>4 0.95 0.2 0.7 0.050000000000000044</code></td></tr>
+<tr><td>14</td><td><code>6 0.95 0.95 0.1 0.3 0.6 0.8</code></td></tr>
+<tr><td>15</td><td><code>4 1 0.2 0.7 0</code></td></tr>
+<tr><td>16</td><td><code>6 1 1 0.1 0.3 0.6 0.8</code></td></tr></tbody></table></section>
+<section><h2>C++17核心实现</h2><pre><code>int n=integer(a[0],1,12);check(a.size()==1u+n);V f(n+1);f[0]=1;double m=0,v=0;for(int i=1;i&lt;=n;i++){double p=a[i];check(prob(p));for(int k=i;k&gt;=1;k--)f[k]=(1-p)*f[k]+p*f[k-1];f[0]*=1-p;m+=p;v+=p*(1-p);}f.push_back(m);f.push_back(v);return f;</code></pre></section><section><h2>Python参考实现</h2><pre><code>n=integer(a[0],1,12);need(len(a)==1+n and all(prob(p) for p in a[1:]))
+p=a[1:];f=[0.]*(n+1)
+for bits in itertools.product((0,1),repeat=n):
+ f[sum(bits)]+=math.prod(q if b else 1-q for q,b in zip(p,bits))
+return f+[sum(p),sum(q*(1-q) for q in p)]</code></pre></section>
+<section><h2>可复现计算</h2><p><a href="../cpp/conditional_probability.cpp" download>C++17完整计算接口</a>　<a href="conditional_probability.py" download>Python独立参考</a>　<a href="conditional-probability-cases.json" download>完整参数与定义域样例</a>。</p><p>统一入口接收方法名与空格分隔的数值参数。结果按本章规定的顺序返回逗号分隔的双精度数值。数据均为确定性合成输入，不代表实际市场业绩。</p></section><section><h2>理论资料</h2><p><a href="https://doi.org/10.1016/j.csda.2012.10.006">参考资料1</a></p><p><a href="https://www.cambridge.org/core/journals/astin-bulletin-journal-of-the-iaa/article/evaluating-compound-generalized-poisson-distributions-recursively/F8A79DFF4C1DABE7FBD45BA80053947D">参考资料2</a></p><p>公式为基于明确数学假设的独立推导。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>复合Poisson的递归格点分布｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>复合Poisson的递归格点分布</h1><p><a href="conditional-research.html">条件分布、定价与研究识别</a>　<a href="./">策略研究</a>　<a href="../cpp/">C++研究工具</a></p></header>
+<section><p><a href="conditional-lattice.html">离散概率与格点分布</a>　<a href="conditional-theory-lattice.html">贯通理论</a>　<a href="conditional-experiments.html">联合实验</a></p><h2>定义与输入</h2><p>lambda、最大输出格点K、m、m个正整数损失1至m的概率。</p><p>0≤lambda≤8；1≤K≤40；1≤m≤8；概率和为1。</p><p>输出：0至K的PMF、截断以外质量、理论总损失均值及方差。</p></section>
+<section><h2>基本数学关系</h2><div class="equation">$$G_L(z)=\exp\{\lambda(G_X(z)-1)\},\quad f_0=e^{-\lambda}$$</div><div class="equation">$$kf_k=\lambda\sum_{j=1}^{\min(k,m)}j q_j f_{k-j},\quad E[L]=\lambda E[X],\quad \operatorname{Var}(L)=\lambda E[X^2]$$</div><p>对生成函数关于z求导，有G'_L=λG'_XG_L。比较z的k−1次系数即得递推。由于每次损失至少为1，计算格点k时事件数最多为k；Python按Poisson事件数混合卷积，有限和对0至K精确。截断以外质量必须保留，而非将已计算概率重新归一化。</p></section>
+<section><h2>研究应用与边界</h2><p>用于理想化独立频率与严重度风险的聚合。强度和严重度的独立性、时间齐次性及尾部格点选择决定结果解释。</p></section>
+<section><h2>参数实验</h2><p>接口方法名：<code>compound-poisson</code>。每组完整输入均与独立参考逐坐标比较。</p><table><thead><tr><th>案例</th><th>输入向量</th></tr></thead><tbody><tr><td>1</td><td><code>0 8 3 0.2 0.5 0.3</code></td></tr>
+<tr><td>2</td><td><code>0 20 3 0.2 0.5 0.3</code></td></tr>
+<tr><td>3</td><td><code>0 40 3 0.2 0.5 0.3</code></td></tr>
+<tr><td>4</td><td><code>0.1 8 3 0.2 0.5 0.3</code></td></tr>
+<tr><td>5</td><td><code>0.1 20 3 0.2 0.5 0.3</code></td></tr>
+<tr><td>6</td><td><code>0.1 40 3 0.2 0.5 0.3</code></td></tr>
+<tr><td>7</td><td><code>0.5 8 3 0.2 0.5 0.3</code></td></tr>
+<tr><td>8</td><td><code>0.5 20 3 0.2 0.5 0.3</code></td></tr>
+<tr><td>9</td><td><code>0.5 40 3 0.2 0.5 0.3</code></td></tr>
+<tr><td>10</td><td><code>1 8 3 0.2 0.5 0.3</code></td></tr>
+<tr><td>11</td><td><code>1 20 3 0.2 0.5 0.3</code></td></tr>
+<tr><td>12</td><td><code>1 40 3 0.2 0.5 0.3</code></td></tr>
+<tr><td>13</td><td><code>2 8 3 0.2 0.5 0.3</code></td></tr>
+<tr><td>14</td><td><code>2 20 3 0.2 0.5 0.3</code></td></tr>
+<tr><td>15</td><td><code>2 40 3 0.2 0.5 0.3</code></td></tr>
+<tr><td>16</td><td><code>4 8 3 0.2 0.5 0.3</code></td></tr>
+<tr><td>17</td><td><code>4 20 3 0.2 0.5 0.3</code></td></tr>
+<tr><td>18</td><td><code>4 40 3 0.2 0.5 0.3</code></td></tr>
+<tr><td>19</td><td><code>8 8 3 0.2 0.5 0.3</code></td></tr>
+<tr><td>20</td><td><code>8 20 3 0.2 0.5 0.3</code></td></tr>
+<tr><td>21</td><td><code>8 40 3 0.2 0.5 0.3</code></td></tr></tbody></table></section>
+<section><h2>C++17核心实现</h2><pre><code>check(a.size()&gt;=3);double l=a[0];int K=integer(a[1],1,40),m=integer(a[2],1,8);check(a.size()==3u+m&amp;&amp;l&gt;=0&amp;&amp;l&lt;=8);V q(a.begin()+3,a.end());pmf(q);V f(K+1);f[0]=std::exp(-l);double u=0,v=0;for(int j=1;j&lt;=m;j++){u+=j*q[j-1];v+=j*j*q[j-1];}for(int k=1;k&lt;=K;k++)for(int j=1;j&lt;=std::min(k,m);j++)f[k]+=l*j*q[j-1]*f[k-j]/k;double s=std::accumulate(f.begin(),f.end(),0.0);f.push_back(std::max(0.0,1-s));f.push_back(l*u);f.push_back(l*v);return f;</code></pre></section><section><h2>Python参考实现</h2><pre><code>need(len(a)&gt;=3);l=a[0];K=integer(a[1],1,40);m=integer(a[2],1,8);q=a[3:];need(len(q)==m and 0&lt;=l&lt;=8);pmf(q)
+prev=[1.]+[0.]*K;w=math.exp(-l);f=[w]+[0.]*K
+for n in range(1,K+1):
+ prev=[sum(q[j-1]*prev[k-j] for j in range(1,min(m,k)+1)) for k in range(K+1)]
+ w*=l/n
+ f=[x+w*y for x,y in zip(f,prev)]
+return f+[max(0.,1-sum(f)),l*sum((j+1)*x for j,x in enumerate(q)),l*sum((j+1)**2*x for j,x in enumerate(q))]</code></pre></section>
+<section><h2>可复现计算</h2><p><a href="../cpp/conditional_probability.cpp" download>C++17完整计算接口</a>　<a href="conditional_probability.py" download>Python独立参考</a>　<a href="conditional-probability-cases.json" download>完整参数与定义域样例</a>。</p><p>统一入口接收方法名与空格分隔的数值参数。结果按本章规定的顺序返回逗号分隔的双精度数值。数据均为确定性合成输入，不代表实际市场业绩。</p></section><section><h2>理论资料</h2><p><a href="https://doi.org/10.1016/j.csda.2012.10.006">参考资料1</a></p><p><a href="https://www.cambridge.org/core/journals/astin-bulletin-journal-of-the-iaa/article/evaluating-compound-generalized-poisson-distributions-recursively/F8A79DFF4C1DABE7FBD45BA80053947D">参考资料2</a></p><p>公式为基于明确数学假设的独立推导。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

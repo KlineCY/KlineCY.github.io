@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>两组Bernoulli共享参数与独立参数的Bayes factor｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>两组Bernoulli共享参数与独立参数的Bayes factor</h1><p><a href="conditional-research.html">条件分布、定价与研究识别</a>　<a href="./">策略研究</a>　<a href="../cpp/">C++研究工具</a></p></header>
+<section><p><a href="conditional-bayes.html">Bayesian预测分布与模型证据</a>　<a href="conditional-theory-bayes.html">贯通理论</a>　<a href="conditional-experiments.html">联合实验</a></p><h2>定义与输入</h2><p>共同Beta先验a,b、两组成功失败计数s1,f1,s2,f2。</p><p>0.1≤a,b≤100；计数均为0至100的整数；针对有序Bernoulli数据。</p><p>输出：共享模型log证据、独立模型log证据、log BF（独立减共享）。</p></section>
+<section><h2>基本数学关系</h2><div class="equation">$$m_0=\frac{B(a+s_1+s_2,b+f_1+f_2)}{B(a,b)},\quad m_1=\prod_{j=1}^2\frac{B(a+s_j,b+f_j)}{B(a,b)}$$</div><div class="equation">$$\log BF_{10}=\log m_1-\log m_0$$</div><p>模型0令两组共享一个未知成功率，模型1使用独立且同先验的两个成功率。分别对似然积分得到证据。若数据仅记录组内计数，两种模型均乘相同二项式组合因子，在Bayes factor中抵消。参考以逐次预测概率累计log证据。</p></section>
+<section><h2>研究应用与边界</h2><p>用于比较两个离散状态的共享参数假设，Bayes factor依赖先验且不等于频率学p值。不能把统计模型选择直接转换为策略盈利预测。</p></section>
+<section><h2>参数实验</h2><p>接口方法名：<code>beta-model-evidence</code>。每组完整输入均与独立参考逐坐标比较。</p><table><thead><tr><th>案例</th><th>输入向量</th></tr></thead><tbody><tr><td>1</td><td><code>0.5 0.5 5 5 5 5</code></td></tr>
+<tr><td>2</td><td><code>0.5 0.5 0 10 10 0</code></td></tr>
+<tr><td>3</td><td><code>0.5 0.5 8 2 3 7</code></td></tr>
+<tr><td>4</td><td><code>0.5 0.5 0 0 4 6</code></td></tr>
+<tr><td>5</td><td><code>1 1 5 5 5 5</code></td></tr>
+<tr><td>6</td><td><code>1 1 0 10 10 0</code></td></tr>
+<tr><td>7</td><td><code>1 1 8 2 3 7</code></td></tr>
+<tr><td>8</td><td><code>1 1 0 0 4 6</code></td></tr>
+<tr><td>9</td><td><code>2 2 5 5 5 5</code></td></tr>
+<tr><td>10</td><td><code>2 2 0 10 10 0</code></td></tr>
+<tr><td>11</td><td><code>2 2 8 2 3 7</code></td></tr>
+<tr><td>12</td><td><code>2 2 0 0 4 6</code></td></tr>
+<tr><td>13</td><td><code>5 5 5 5 5 5</code></td></tr>
+<tr><td>14</td><td><code>5 5 0 10 10 0</code></td></tr>
+<tr><td>15</td><td><code>5 5 8 2 3 7</code></td></tr>
+<tr><td>16</td><td><code>5 5 0 0 4 6</code></td></tr></tbody></table></section>
+<section><h2>C++17核心实现</h2><pre><code>check(a.size()==6&amp;&amp;a[0]&gt;=.1&amp;&amp;a[0]&lt;=100&amp;&amp;a[1]&gt;=.1&amp;&amp;a[1]&lt;=100);int s=integer(a[2],0,100),f=integer(a[3],0,100),t=integer(a[4],0,100),u=integer(a[5],0,100);double A=a[0],B=a[1],z=lbeta(A,B),m0=lbeta(A+s+t,B+f+u)-z,m1=lbeta(A+s,B+f)+lbeta(A+t,B+u)-2*z;return {m0,m1,m1-m0};</code></pre></section><section><h2>Python参考实现</h2><pre><code>need(len(a)==6 and .1&lt;=a[0]&lt;=100 and .1&lt;=a[1]&lt;=100);A,B=a[:2];s,f,t,u=[integer(x,0,100) for x in a[2:]]
+def ev(n,m):
+ return sum(math.log((A+i)/(A+B+i)) for i in range(n))+sum(math.log((B+i)/(A+B+n+i)) for i in range(m))
+z=ev(s+t,f+u);w=ev(s,f)+ev(t,u)
+return [z,w,w-z]</code></pre></section>
+<section><h2>可复现计算</h2><p><a href="../cpp/conditional_probability.cpp" download>C++17完整计算接口</a>　<a href="conditional_probability.py" download>Python独立参考</a>　<a href="conditional-probability-cases.json" download>完整参数与定义域样例</a>。</p><p>统一入口接收方法名与空格分隔的数值参数。结果按本章规定的顺序返回逗号分隔的双精度数值。数据均为确定性合成输入，不代表实际市场业绩。</p></section><section><h2>理论资料</h2><p><a href="https://www.tandfonline.com/doi/full/10.1080/10691898.2020.1847008">参考资料1</a></p><p><a href="https://gnpalencia.org/cprior/formulas_models_normal.html">参考资料2</a></p><p>公式为基于明确数学假设的独立推导。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

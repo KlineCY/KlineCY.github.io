@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lee修剪界在正仿射结果变换下的等变性｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>Lee修剪界在正仿射结果变换下的等变性</h1><p><a href="conditional-research.html">研究总览</a>　<a href="conditional-theory.html">理论课程</a>　<a href="conditional-experiments.html">联合实验</a></p></header>
+<section><h2>研究机制</h2><p>正仿射变换保持排序，因此低端和高端保留的分位份额不改变。两组均值同时乘s并加b，差值中的平移抵消。原生独立重新修剪变换后的样本；Python直接由原界缩放构造参照。</p><div class="equation">$$Y'=sY+b,\ s&gt;0\quad\Longrightarrow\quad [L',U']=s[L,U]$$</div><p>基础计算：<a href="conditional-lee-fractional-trim.html">lee-fractional-trim</a>　<a href="conditional-bounded-missing-mean.html">bounded-missing-mean</a>。</p></section>
+<section><h2>输入输出与完整情景</h2><p>n,m、治疗/对照观测率、正尺度s、平移b、两组观察结果。</p><p>原Lee界、变换后Lee界、理论缩放后的界、保留比例。</p><p><a href="conditional-experiment-lee-affine-equivariance.csv" download>下载完整输入网格</a>。接口名：<code>lee-affine-equivariance</code>。</p><table><thead><tr><th>案例</th><th>输入向量</th></tr></thead><tbody><tr><td>1</td><td><code>5 4 1 0.1 0.1 3 0 2 4 8 16 1 3 5 7</code></td></tr>
+<tr><td>2</td><td><code>5 4 1 0.1 2 3 0 2 4 8 16 1 3 5 7</code></td></tr>
+<tr><td>3</td><td><code>5 4 1 0.1 10 3 0 2 4 8 16 1 3 5 7</code></td></tr>
+<tr><td>4</td><td><code>5 4 1 0.25 0.1 3 0 2 4 8 16 1 3 5 7</code></td></tr>
+<tr><td>5</td><td><code>5 4 1 0.25 2 3 0 2 4 8 16 1 3 5 7</code></td></tr>
+<tr><td>6</td><td><code>5 4 1 0.25 10 3 0 2 4 8 16 1 3 5 7</code></td></tr>
+<tr><td>7</td><td><code>5 4 1 0.4 0.1 3 0 2 4 8 16 1 3 5 7</code></td></tr>
+<tr><td>8</td><td><code>5 4 1 0.4 2 3 0 2 4 8 16 1 3 5 7</code></td></tr>
+<tr><td>9</td><td><code>5 4 1 0.4 10 3 0 2 4 8 16 1 3 5 7</code></td></tr>
+<tr><td>10</td><td><code>5 4 1 0.5 0.1 3 0 2 4 8 16 1 3 5 7</code></td></tr>
+<tr><td>11</td><td><code>5 4 1 0.5 2 3 0 2 4 8 16 1 3 5 7</code></td></tr>
+<tr><td>12</td><td><code>5 4 1 0.5 10 3 0 2 4 8 16 1 3 5 7</code></td></tr>
+<tr><td>13</td><td><code>5 4 1 0.73 0.1 3 0 2 4 8 16 1 3 5 7</code></td></tr>
+<tr><td>14</td><td><code>5 4 1 0.73 2 3 0 2 4 8 16 1 3 5 7</code></td></tr>
+<tr><td>15</td><td><code>5 4 1 0.73 10 3 0 2 4 8 16 1 3 5 7</code></td></tr>
+<tr><td>16</td><td><code>5 4 1 1 0.1 3 0 2 4 8 16 1 3 5 7</code></td></tr>
+<tr><td>17</td><td><code>5 4 1 1 2 3 0 2 4 8 16 1 3 5 7</code></td></tr>
+<tr><td>18</td><td><code>5 4 1 1 10 3 0 2 4 8 16 1 3 5 7</code></td></tr></tbody></table></section>
+<section><h2>C++17计算链</h2><pre><code>check(a.size()&gt;=6);int n=integer(a[0],1,200),m=integer(a[1],1,200);check(a.size()==6u+n+m&amp;&amp;a[4]&gt;0);V x(a.begin(),a.begin()+4),y=x;for(int i=0;i&lt;n+m;i++){x.push_back(a[6+i]);y.push_back(a[4]*a[6+i]+a[5]);}auto p=M("lee-fractional-trim",x),q=M("lee-fractional-trim",y);return {p[0],p[1],q[0],q[1],a[4]*p[0],a[4]*p[1],p[5]};</code></pre></section><section><h2>Python独立参照</h2><pre><code>n=integer(a[0],1,200);m=integer(a[1],1,200);need(len(a)==6+n+m and a[4]&gt;0);p=markets_compute("lee-fractional-trim",a[:4]+a[6:]);l=a[4]*p[0];u=a[4]*p[1]
+return [p[0],p[1],l,u,l,u,p[5]]</code></pre></section><section><h2>金融及研究解释</h2><p>结果单位调整不应改变Lee界对应的经济方向。负尺度会反转排序并交换上下界；本研究仅允许正尺度。</p><p><a href="https://www.nber.org/papers/w11721">理论来源</a></p></section><section><h2>完整实验源码</h2><p><a href="../cpp/conditional_experiments.cpp" download>C++17联合实验入口</a>　<a href="../cpp/conditional_probability.cpp" download>概率与统计基础实现</a>　<a href="../cpp/conditional_markets.cpp" download>金融与识别基础实现</a>　<a href="conditional_experiments.py" download>Python实验参照</a>　<a href="conditional_probability.py" download>概率参照</a>　<a href="conditional_markets.py" download>市场参照</a>。</p><p>编译联合实验时链接三个C++17文件，分别定义CONDITIONAL_PROBABILITY_LIBRARY及CONDITIONAL_MARKETS_LIBRARY宏，使两个基础计算文件仅提供函数入口。全部数据为确定性合成研究输入。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

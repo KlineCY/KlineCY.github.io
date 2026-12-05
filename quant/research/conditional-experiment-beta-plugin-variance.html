@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Beta预测与后验均值代入的计数方差差异｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>Beta预测与后验均值代入的计数方差差异</h1><p><a href="conditional-research.html">研究总览</a>　<a href="conditional-theory.html">理论课程</a>　<a href="conditional-experiments.html">联合实验</a></p></header>
+<section><h2>研究机制</h2><p>使用相同后验均值生成未来独立Bernoulli代入式模型，并与积分未知概率的Beta-binomial比较。未来共同参数的协方差只存在于积分模型，差额为m(m−1)倍后验概率方差。</p><div class="equation">$$\operatorname{Var}_{BB}(K)-\operatorname{Var}_{\rm plug}(K)=m(m-1)\operatorname{Var}(\theta\mid D)$$</div><p>基础计算：<a href="conditional-beta-predictive.html">beta-predictive</a>　<a href="conditional-poisson-binomial.html">poisson-binomial</a>。</p></section>
+<section><h2>输入输出与完整情景</h2><p>a,b、历史成功/失败、未来试验数m（≤12）。</p><p>Bayesian与代入式均值、两方差、方差差与理论差、PMF总变差。</p><p><a href="conditional-experiment-beta-plugin-variance.csv" download>下载完整输入网格</a>。接口名：<code>beta-plugin-variance</code>。</p><table><thead><tr><th>案例</th><th>输入向量</th></tr></thead><tbody><tr><td>1</td><td><code>0.5 2 3 7 1</code></td></tr>
+<tr><td>2</td><td><code>0.5 2 3 7 2</code></td></tr>
+<tr><td>3</td><td><code>0.5 2 3 7 5</code></td></tr>
+<tr><td>4</td><td><code>0.5 2 3 7 12</code></td></tr>
+<tr><td>5</td><td><code>1 2 3 7 1</code></td></tr>
+<tr><td>6</td><td><code>1 2 3 7 2</code></td></tr>
+<tr><td>7</td><td><code>1 2 3 7 5</code></td></tr>
+<tr><td>8</td><td><code>1 2 3 7 12</code></td></tr>
+<tr><td>9</td><td><code>2 2 3 7 1</code></td></tr>
+<tr><td>10</td><td><code>2 2 3 7 2</code></td></tr>
+<tr><td>11</td><td><code>2 2 3 7 5</code></td></tr>
+<tr><td>12</td><td><code>2 2 3 7 12</code></td></tr>
+<tr><td>13</td><td><code>5 2 3 7 1</code></td></tr>
+<tr><td>14</td><td><code>5 2 3 7 2</code></td></tr>
+<tr><td>15</td><td><code>5 2 3 7 5</code></td></tr>
+<tr><td>16</td><td><code>5 2 3 7 12</code></td></tr></tbody></table></section>
+<section><h2>C++17计算链</h2><pre><code>check(a.size()==5);int m=integer(a[4],1,12);auto b=P("beta-predictive",a);double p=b[0]/(b[0]+b[1]);V x{double(m)};for(int i=0;i&lt;m;i++)x.push_back(p);auto q=P("poisson-binomial",x);double t=0;for(int i=0;i&lt;=m;i++)t+=std::abs(b[4+i]-q[i]);double v=p*(1-p)/(b[0]+b[1]+1);return {b[2],q[m+1],b[3],q[m+2],b[3]-q[m+2],m*(m-1)*v,t/2};</code></pre></section><section><h2>Python独立参照</h2><pre><code>need(len(a)==5);m=integer(a[4],1,12);b=probability("beta-predictive",a);p=b[0]/(b[0]+b[1]);q=[math.comb(m,k)*p**k*(1-p)**(m-k) for k in range(m+1)];v=m*p*(1-p);d=m*(m-1)*p*(1-p)/(b[0]+b[1]+1)
+return [m*p,m*p,v+d,v,d,d,sum(abs(x-y) for x,y in zip(b[4:],q))/2]</code></pre></section><section><h2>金融及研究解释</h2><p>用于量化参数不确定性对事件预测的影响。m=1时两预测质量完全相同；m增加时差异可能显著。</p><p><a href="https://www.tandfonline.com/doi/full/10.1080/10691898.2020.1847008">理论来源</a></p></section><section><h2>完整实验源码</h2><p><a href="../cpp/conditional_experiments.cpp" download>C++17联合实验入口</a>　<a href="../cpp/conditional_probability.cpp" download>概率与统计基础实现</a>　<a href="../cpp/conditional_markets.cpp" download>金融与识别基础实现</a>　<a href="conditional_experiments.py" download>Python实验参照</a>　<a href="conditional_probability.py" download>概率参照</a>　<a href="conditional_markets.py" download>市场参照</a>。</p><p>编译联合实验时链接三个C++17文件，分别定义CONDITIONAL_PROBABILITY_LIBRARY及CONDITIONAL_MARKETS_LIBRARY宏，使两个基础计算文件仅提供函数入口。全部数据为确定性合成研究输入。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>
