@@ -152,6 +152,48 @@ V compute(const std::string& name,const V& a){
     if(name=="credit-generator-uniformization"){
         check(a.size()>=2);int n=integer(a[0],2,6);double t=a[1];check(t>=0&&a.size()==2u+n*n);V Q(a.begin()+2,a.end());double nu=0;for(int i=0;i<n;i++){double s=0;for(int j=0;j<n;j++){double x=Q[i*n+j];check((i==j?x<=0:x>=0)&&(i!=n-1||x==0));s+=x;}check(std::abs(s)<1e-10);nu=std::max(nu,-Q[i*n+i]);}check(nu*t<=20+1e-12);V I=eye(n),R=I,o=I;if(nu>0&&t>0){double v=nu*t,w=std::exp(-v);for(int j=0;j<n*n;j++){R[j]+=Q[j]/nu;o[j]*=w;}V A=I;for(int k=1;k<=160;k++){A=matmul(A,R,n);w*=v/k;for(int j=0;j<n*n;j++)o[j]+=w*A[j];}}double e=0,z=0;for(int i=0;i<n;i++){double s=0;for(int j=0;j<n;j++){s+=o[i*n+j];z=std::max(z,-o[i*n+j]);}e=std::max(e,std::abs(s-1));}o.insert(o.end(),{e,z});return o;
     }
+    if(name=="bernoulli-sprt-path"){
+        check(a.size()>=5);double p=a[0],q=a[1],l=a[2],u=a[3];int n=integer(a[4],1,500);check(a.size()==5u+n&&p>0&&p<1&&q>0&&q<1&&p!=q&&l<0&&u>0);double x=std::log(q/p),y=std::log((1-q)/(1-p)),s=0,b=0;int t=0,d=0;V path;for(int i=0;i<n;i++){int z=integer(a[5+i],0,1);s+=z?x:y;path.push_back(s);if(!t&&(s<=l+1e-12||s>=u-1e-12)){t=i+1;d=s>=u-1e-12?1:-1;b=s;}}V o{double(t),double(d),t?b:s};o.insert(o.end(),path.begin(),path.end());return o;
+    }
+    if(name=="sprt-finite-crossing"){
+        check(a.size()==6);double p=a[0],q=a[1],r=a[2],l=a[3],u=a[4];int n=integer(a[5],1,16);check(p>0&&p<1&&q>0&&q<1&&r>0&&r<1&&p!=q&&l<0&&u>0);double x=std::log(q/p),y=std::log((1-q)/(1-p)),lo=0,hi=0,E=0;V v(n+1),st;v[0]=1;for(int t=1;t<=n;t++){E+=std::accumulate(v.begin(),v.end(),0.0);V w(n+1);double F=0;for(int k=0;k<t;k++)for(int b=0;b<=1;b++){double z=v[k]*(b?r:1-r),s=(k+b)*x+(t-k-b)*y;if(s<=l+1e-12){lo+=z;F+=z;}else if(s>=u-1e-12){hi+=z;F+=z;}else w[k+b]+=z;}v=w;st.push_back(F);}V o{lo,hi,std::accumulate(v.begin(),v.end(),0.0),E};o.insert(o.end(),st.begin(),st.end());return o;
+    }
+    if(name=="beta-mixture-eprocess"){
+        check(a.size()>=4);double p=a[0],A=a[1],B=a[2];int n=integer(a[3],1,500);check(a.size()==4u+n&&p>0&&p<1&&A>=.1&&A<=100&&B>=.1&&B<=100);V o;double s=0,M=0;for(int i=0;i<n;i++){int y=integer(a[4+i],0,1);double q=A/(A+B);s+=y?std::log(q/p):std::log((1-q)/(1-p));A+=y;B+=1-y;M=std::max(M,s);o.push_back(s);}o.insert(o.end(),{M,std::exp(-M),A/(A+B)});return o;
+    }
+    if(name=="bounded-betting-mixture"){
+        check(a.size()>=3);double m=a[0];int n=integer(a[1],1,200),K=integer(a[2],1,20);check(m>0&&m<1&&a.size()==3u+n+2*K);V w(a.begin()+3+n+K,a.end()),L(K);pmf(w);for(int j=0;j<K;j++){check(a[3+n+j]>=0&&a[3+n+j]<=.99/m);L[j]=w[j]>0?std::log(w[j]):-1e300;}V o;double M=0;for(int i=0;i<n;i++){double x=a[3+i];check(prob(x));double v=-1e300;for(int j=0;j<K;j++){L[j]+=std::log1p(a[3+n+j]*(x-m));v=std::max(v,L[j]);}double S=0;for(double z:L)S+=std::exp(z-v);double t=v+std::log(S);o.push_back(t);M=std::max(M,t);}o.insert(o.end(),{M,std::exp(-M)});return o;
+    }
+    if(name=="hoeffding-spending-cs"){
+        check(a.size()>=2);double al=a[0];int n=integer(a[1],1,500);check(al>0&&al<1&&a.size()==2u+n);V l,u;double s=0,L=0,U=1,B=0;for(int i=1;i<=n;i++){double x=a[1+i];check(prob(x));s+=x;double v=al/(double(i)*(i+1)),e=std::sqrt(std::log(2/v)/(2*i)),m=s/i;B+=v;l.push_back(std::max(0.0,m-e));u.push_back(std::min(1.0,m+e));L=std::max(L,l.back());U=std::min(U,u.back());}l.insert(l.end(),u.begin(),u.end());l.insert(l.end(),{L,U,double(L<=U),B});return l;
+    }
+    if(name=="bernoulli-cusum"){
+        check(a.size()>=4);double p=a[0],q=a[1],h=a[2];int n=integer(a[3],1,500);check(p>0&&p<1&&q>0&&q<1&&p!=q&&h>0&&a.size()==4u+n);V o;double c=0,M=0;int t=0;for(int i=0;i<n;i++){int y=integer(a[4+i],0,1);c=std::max(0.0,c+(y?std::log(q/p):std::log((1-q)/(1-p))));o.push_back(c);M=std::max(M,c);if(!t&&c>=h-1e-12)t=i+1;}o.insert(o.end(),{double(t),c,M});return o;
+    }
+    if(name=="forecast-likelihood-eprocess"){
+        int n=integer(a[0],1,500);check(a.size()==1+3u*n);V o;double L=0,Q=0,S=0,M=0;for(int i=0;i<n;i++){int y=integer(a[1+i],0,1);double p=a[1+n+i],q=a[1+2*n+i];check(p>0&&p<1&&q>0&&q<1);double x=y?std::log(p):std::log1p(-p),z=y?std::log(q):std::log1p(-q);L-=x;Q-=z;S+=z-x;M=std::max(M,S);o.push_back(S);}o.insert(o.end(),{M,std::exp(-M),L,Q});return o;
+    }
+    if(name=="weighted-discrete-crps"){
+        check(a.size()>=2);int n=integer(a[0],1,100);double y=a[1];check(a.size()==2+2u*n);V p(a.begin()+2+n,a.end());pmf(p);std::vector<std::pair<double,double>>z{{y,-1}};double A=0,B=0;for(int i=0;i<n;i++){double x=a[2+i];z.push_back({x,p[i]});A+=p[i]*std::abs(x-y);for(int j=0;j<n;j++)B+=p[i]*p[j]*std::abs(x-a[2+j]);}std::sort(z.begin(),z.end());double F=0,L=0,last=z[0].first;for(size_t i=0;i<z.size();){double x=z[i].first;L+=F*F*(x-last);while(i<z.size()&&z[i].first==x)F+=z[i++].second;last=x;}return {L,A,B,A-B/2};
+    }
+    if(name=="multivariate-energy-score"){
+        check(a.size()>=3);int n=integer(a[0],1,100),d=integer(a[1],1,10);double b=a[2];check(b>0&&b<2&&a.size()==3u+d+n+n*d);V w(a.begin()+3+d,a.begin()+3+d+n);pmf(w);int k=3+d+n;double A=0,B=0;for(int i=0;i<n;i++){double v=0;for(int j=0;j<d;j++)v+=sq(a[k+i*d+j]-a[3+j]);A+=w[i]*std::pow(v,b/2);for(int j=0;j<i;j++){double s=0;for(int l=0;l<d;l++)s+=sq(a[k+i*d+l]-a[k+j*d+l]);B+=w[i]*w[j]*std::pow(s,b/2);}}return {A-B,A,2*B};
+    }
+    if(name=="variogram-score"){
+        check(a.size()>=3);int n=integer(a[0],1,100),d=integer(a[1],2,10);double b=a[2];int K=d*(d-1)/2,k=3+d+n;check(b>0&&b<=2&&a.size()==3u+d+n+n*d+K);V p(a.begin()+3+d,a.begin()+k),w(a.begin()+k+n*d,a.end());pmf(p);pmf(w);V E,S;double T=0;int q=0;for(int i=0;i<d;i++)for(int j=i+1;j<d;j++){double v=0;for(int s=0;s<n;s++)v+=p[s]*std::pow(std::abs(a[k+s*d+i]-a[k+s*d+j]),b);double z=w[q++]*sq(std::pow(std::abs(a[3+i]-a[3+j]),b)-v);E.push_back(v);S.push_back(z);T+=z;}V o{T};o.insert(o.end(),E.begin(),E.end());o.insert(o.end(),S.begin(),S.end());return o;
+    }
+    if(name=="ranked-probability-score"){
+        check(a.size()>=2);int K=integer(a[0],2,100),j=integer(a[1],0,K-1);check(a.size()==2u+K);V p(a.begin()+2,a.end());pmf(p);double s=0,T=0,B=0;V v;for(int k=0;k<K;k++){B+=sq(p[k]-(k==j?1:0));s+=p[k];if(k<K-1){double z=sq(s-(j<=k?1:0));v.push_back(z);T+=z;}}V o{T,T/(K-1)};o.insert(o.end(),v.begin(),v.end());o.push_back(B);return o;
+    }
+    if(name=="brier-group-decomposition"){
+        int G=integer(a[0],1,100);check(a.size()==1+3u*G);double N=0,S=0,B=0;V n(G),s(G);for(int i=0;i<G;i++){double p=a[1+i];check(prob(p));n[i]=integer(a[1+G+i],1,10000);s[i]=integer(a[1+2*G+i],0,int(n[i]));N+=n[i];S+=s[i];B+=s[i]*sq(1-p)+(n[i]-s[i])*sq(p);}double o=S/N,R=0,D=0,U=o*(1-o);for(int i=0;i<G;i++){double r=s[i]/n[i];R+=n[i]*sq(a[1+i]-r)/N;D+=n[i]*sq(r-o)/N;}return {B/N,R,D,U,R-D+U,o};
+    }
+    if(name=="weighted-interval-score"){
+        check(a.size()>=3);int K=integer(a[0],1,50);double y=a[1],m=a[2];check(a.size()==3+3u*K);double W=0,L=0,U=0,P=.5*std::abs(y-m);V v;auto pin=[](double x,double t){return x>=0?t*x:(t-1)*x;};for(int j=0;j<K;j++){double al=a[3+j],l=a[3+K+j],u=a[3+2*K+j];check(al>0&&al<1&&l<=m&&m<=u&&(j==0||(al>a[2+j]&&l>=a[2+K+j]&&u<=a[2+2*K+j])));W+=al*(u-l)/2;L+=std::max(0.0,l-y);U+=std::max(0.0,y-u);P+=pin(y-l,al/2)+pin(y-u,1-al/2);v.push_back(double(l<=y&&y<=u));}double d=K+.5;V o{(.5*std::abs(y-m)+W+L+U)/d,P/d,W/d,L/d,U/d};o.insert(o.end(),v.begin(),v.end());return o;
+    }
+    if(name=="randomized-discrete-pit"){
+        check(a.size()>=3);int n=integer(a[0],1,100);double y=a[1],u=a[2];check(prob(u)&&a.size()==3+2u*n);V p(a.begin()+3+n,a.end());pmf(p);double l=0,h=0;for(int i=0;i<n;i++){double x=a[3+i];if(x<y)l+=p[i];if(x<=y)h+=p[i];}return {l,h,h-l,l+u*(h-l),h};
+    }
     throw std::invalid_argument("unknown method");
 }
 }

@@ -217,6 +217,63 @@ def compute(name,a):
          term=[v/k for v in matmul(term,A,n)];o=[x+y for x,y in zip(o,term)]
         for _ in range(scale): o=matmul(o,o,n)
         return o+[max(abs(sum(o[i*n:(i+1)*n])-1) for i in range(n)),max(0,-min(o))]
+    if name=="bernoulli-sprt-path":
+        need(len(a)>=5);p,q,l,u=a[:4];n=integer(a[4],1,500);need(len(a)==5+n and 0<p<1 and 0<q<1 and p!=q and l<0<u);y=[integer(v,0,1) for v in a[5:]];S=list(itertools.accumulate(y));x=math.log(q/p);v=math.log((1-q)/(1-p));path=[s*x+(i+1-s)*v for i,s in enumerate(S)];j=next((i for i,z in enumerate(path) if z<=l+1e-12 or z>=u-1e-12),None)
+        return [0,0,path[-1]]+path if j is None else [j+1,1 if path[j]>=u-1e-12 else -1,path[j]]+path
+    if name=="sprt-finite-crossing":
+        need(len(a)==6);p,q,r,l,u=a[:5];n=integer(a[5],1,16);need(0<p<1 and 0<q<1 and 0<r<1 and p!=q and l<0<u);x=math.log(q/p);y=math.log((1-q)/(1-p));lo=hi=remain=E=0.;st=[0.]*n
+        for bits in itertools.product((0,1),repeat=n):
+         k=sum(bits);w=r**k*(1-r)**(n-k);s=0;hit=0
+         for i,b in enumerate(bits):
+          s+=b;z=s*x+(i+1-s)*y
+          if z<=l+1e-12 or z>=u-1e-12:
+           hit=i+1;st[i]+=w
+           if z>=u-1e-12: hi+=w
+           else: lo+=w
+           break
+         if not hit: remain+=w
+         E+=w*(hit if hit else n)
+        return [lo,hi,remain,E]+st
+    if name=="beta-mixture-eprocess":
+        need(len(a)>=4);p,A,B=a[:3];n=integer(a[3],1,500);need(len(a)==4+n and 0<p<1 and .1<=A<=100 and .1<=B<=100);y=[integer(v,0,1) for v in a[4:]];s=list(itertools.accumulate(y));f=lambda x,z:math.lgamma(x)+math.lgamma(z)-math.lgamma(x+z);base=f(A,B)
+        o=[f(A+k,B+i+1-k)-base-k*math.log(p)-(i+1-k)*math.log1p(-p) for i,k in enumerate(s)];M=max([0]+o)
+        return o+[M,math.exp(-M),(A+s[-1])/(A+B+n)]
+    if name=="bounded-betting-mixture":
+        need(len(a)>=3);m=a[0];n=integer(a[1],1,200);K=integer(a[2],1,20);need(0<m<1 and len(a)==3+n+2*K);x=a[3:3+n];l=a[3+n:3+n+K];w=a[3+n+K:];pmf(w);need(all(prob(v) for v in x) and all(0<=v<=.99/m for v in l));L=[math.log(v) if v>0 else -math.inf for v in w];o=[]
+        for v in x:
+         L=[z+math.log1p(b*(v-m)) for z,b in zip(L,l)];M=max(L);o.append(M+math.log(sum(math.exp(z-M) for z in L)))
+        M=max([0]+o)
+        return o+[M,math.exp(-M)]
+    if name=="hoeffding-spending-cs":
+        al=a[0];n=integer(a[1],1,500);x=a[2:];need(0<al<1 and len(x)==n and all(prob(v) for v in x));m=[sum(x[:i])/i for i in range(1,n+1)];e=[math.sqrt(math.log(2*i*(i+1)/al)/(2*i)) for i in range(1,n+1)];l=[max(0,u-v) for u,v in zip(m,e)];h=[min(1,u+v) for u,v in zip(m,e)];L=max(l);U=min(h)
+        return l+h+[L,U,int(L<=U),al*(1-1/(n+1))]
+    if name=="bernoulli-cusum":
+        p,q,h=a[:3];n=integer(a[3],1,500);need(0<p<1 and 0<q<1 and p!=q and h>0 and len(a)==4+n);y=[integer(v,0,1) for v in a[4:]];s=[0]+list(itertools.accumulate(math.log(q/p) if v else math.log((1-q)/(1-p)) for v in y));o=[v-min(s[:i+1]) for i,v in enumerate(s[1:],1)];t=next((i+1 for i,v in enumerate(o) if v>=h-1e-12),0)
+        return o+[t,o[-1],max(o)]
+    if name=="forecast-likelihood-eprocess":
+        n=integer(a[0],1,500);need(len(a)==1+3*n);y=[integer(v,0,1) for v in a[1:1+n]];p=a[1+n:1+2*n];q=a[1+2*n:];need(all(0<v<1 for v in p+q));f=lambda p:list(itertools.accumulate(-math.log(v) if b else -math.log1p(-v) for b,v in zip(y,p)));L=f(p);Q=f(q);o=[x-z for x,z in zip(L,Q)];M=max([0]+o)
+        return o+[M,math.exp(-M),L[-1],Q[-1]]
+    if name=="weighted-discrete-crps":
+        n=integer(a[0],1,100);y=a[1];need(len(a)==2+2*n);x=a[2:2+n];p=a[2+n:];pmf(p);A=sum(w*abs(v-y) for v,w in zip(x,p));B=sum(w*q*abs(v-u) for v,w in zip(x,p) for u,q in zip(x,p));S=max(0,A-B/2)
+        return [S,A,B,S]
+    if name=="multivariate-energy-score":
+        n=integer(a[0],1,100);d=integer(a[1],1,10);b=a[2];need(0<b<2 and len(a)==3+d+n+n*d);y=a[3:3+d];w=a[3+d:3+d+n];pmf(w);k=3+d+n;x=[a[k+i*d:k+(i+1)*d] for i in range(n)];A=sum(p*math.dist(v,y)**b for p,v in zip(w,x));B=sum(p*q*math.dist(v,u)**b for p,v in zip(w,x) for q,u in zip(w,x))
+        return [A-B/2,A,B]
+    if name=="variogram-score":
+        n=integer(a[0],1,100);d=integer(a[1],2,10);b=a[2];K=d*(d-1)//2;k=3+d+n;need(0<b<=2 and len(a)==k+n*d+K);y=a[3:3+d];p=a[3+d:k];w=a[k+n*d:];pmf(p);pmf(w);pairs=list(itertools.combinations(range(d),2));x=[a[k+i*d:k+(i+1)*d] for i in range(n)];f=lambda v:[abs(v[i]-v[j])**b for i,j in pairs];z=list(zip(*(f(v) for v in x)));E=[sum(u*v for u,v in zip(p,row)) for row in z];S=[q*(u-v)**2 for q,u,v in zip(w,f(y),E)]
+        return [sum(S)]+E+S
+    if name=="ranked-probability-score":
+        K=integer(a[0],2,100);j=integer(a[1],0,K-1);p=a[2:];need(len(p)==K);pmf(p);v=[(sum(p[:k+1])-int(j<=k))**2 for k in range(K-1)];S=sum(w*abs(k-j) for k,w in enumerate(p))-.5*sum(u*w*abs(i-k) for i,u in enumerate(p) for k,w in enumerate(p));B=sum((w-int(i==j))**2 for i,w in enumerate(p))
+        return [S,S/(K-1)]+v+[B]
+    if name=="brier-group-decomposition":
+        G=integer(a[0],1,100);need(len(a)==1+3*G);p=a[1:1+G];n=[integer(v,1,10000) for v in a[1+G:1+2*G]];s=[integer(v,0,k) for v,k in zip(a[1+2*G:],n)];need(all(prob(v) for v in p));N=sum(n);w=[v/N for v in n];r=[u/v for u,v in zip(s,n)];o=sum(u*v for u,v in zip(w,r));R=sum(v*(x-y)**2 for v,x,y in zip(w,p,r));D=sum(v*(x-o)**2 for v,x in zip(w,r));U=o*(1-o);B=R+sum(v*x*(1-x) for v,x in zip(w,r))
+        return [B,R,D,U,R-D+U,o]
+    if name=="weighted-interval-score":
+        K=integer(a[0],1,50);y,m=a[1:3];need(len(a)==3+3*K);al=a[3:3+K];l=a[3+K:3+2*K];u=a[3+2*K:];need(all(0<v<1 for v in al) and all(x<y for x,y in zip(al,al[1:])) and all(x<=m<=z for x,z in zip(l,u)) and all(x<=y for x,y in zip(l,l[1:])) and all(x>=y for x,y in zip(u,u[1:])));T=[.5]+[x/2 for x in al]+[1-x/2 for x in al];q=[m]+l+u;P=sum(max(t*(y-v),(t-1)*(y-v)) for t,v in zip(T,q))/(K+.5);W=sum(t*(z-x)/2 for t,x,z in zip(al,l,u))/(K+.5);L=sum(max(0,x-y) for x in l)/(K+.5);U=sum(max(0,y-z) for z in u)/(K+.5)
+        return [P,P,W,L,U]+[int(x<=y<=z) for x,z in zip(l,u)]
+    if name=="randomized-discrete-pit":
+        n=integer(a[0],1,100);y,u=a[1:3];need(len(a)==3+2*n and prob(u));x=a[3:3+n];p=a[3+n:];pmf(p);z=sorted(zip(x,p));l=sum(v for w,v in z if w<y);m=sum(v for w,v in z if w==y);h=l+m
+        return [l,h,m,l+u*m,h]
     raise ValueError("unknown method")
 if __name__=="__main__":
     try:
