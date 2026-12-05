@@ -239,7 +239,7 @@ def compute(name,a):
         n=integer(a[0],1,17);m=integer(a[1],1,18-n);N=n+m;ck(len(a)==2+N);x=a[2:];r=ranks2(x);W=sum(r[:n]);center=n*(N+1);p=sum(abs(sum(z)-center)>=abs(W-center) for z in itertools.combinations(r,n))/math.comb(N,n);U=sum((u>v)+.5*(u==v) for u in x[:n] for v in x[n:]);V=n*m/(N*(N-1))*sum((v/2-(N+1)/2)**2 for v in r)
         return [U,U/(n*m),p,V]
     if name=="kendall-tau-b-ledger":
-        n=integer(a[0],2,200);ck(len(a)==1+2*n);x=a[1:1+n];y=a[1+n:];pair=sorted(zip(x,y));choose=lambda s:sum(len(list(v))*(0) for k,v in []) if False else sum(c*(c-1)//2 for c in [sum(z==u for z in s) for u in set(s)]);Z=choose(pair);X=choose(x)-Z;Y=choose(y)-Z;D=sum(a<c and b>d for i,(a,b) in enumerate(pair) for c,d in pair[i+1:]);C=n*(n-1)//2-X-Y-Z-D;q=math.sqrt((C+D+X)*(C+D+Y))
+        n=integer(a[0],2,200);ck(len(a)==1+2*n);x=a[1:1+n];y=a[1+n:];pair=sorted(zip(x,y));choose=lambda s:sum(c*(c-1)//2 for c in [sum(z==u for z in s) for u in set(s)]);Z=choose(pair);X=choose(x)-Z;Y=choose(y)-Z;D=sum(a<c and b>d for i,(a,b) in enumerate(pair) for c,d in pair[i+1:]);C=n*(n-1)//2-X-Y-Z-D;q=math.sqrt((C+D+X)*(C+D+Y))
         return [C,D,X,Y,Z,(C-D)/q if q else 0]
     if name=="spearman-permutation-exact":
         n=integer(a[0],3,8);ck(len(a)==1+2*n);x=[v-n-1 for v in ranks2(a[1:1+n])];y=[v-n-1 for v in ranks2(a[1+n:])];A=sum(v*v for v in x);B=sum(v*v for v in y);ck(A>0 and B>0);C=sum(u*v for u,v in zip(x,y));P=set(itertools.permutations(y));p=sum(abs(sum(u*v for u,v in zip(x,z)))>=abs(C) for z in P)/len(P)
