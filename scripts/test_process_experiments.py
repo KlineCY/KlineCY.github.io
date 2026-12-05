@@ -50,8 +50,9 @@ def main():
             name=e["id"];rows=list(csv.DictReader((R/f"process-experiment-{name}-inputs.csv").open()))
             assert len(rows)==len(e["cases"])
             result=R/f"process-experiment-{name}-results.csv"
-            saved=list(csv.DictReader(result.open())) if result.exists() else []
-            if saved: assert len(saved)==len(rows)
+            assert result.is_file(),result
+            saved=list(csv.DictReader(result.open()))
+            assert len(saved)==len(rows)
             for i,a in enumerate(e["cases"],1):
                 assert rows[i-1]["method"]==name and int(rows[i-1]["case"])==i
                 same(a,list(map(float,rows[i-1]["inputs"].split())))
