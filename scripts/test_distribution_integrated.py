@@ -46,6 +46,8 @@ def main():
             name=m["id"];source=R/f"distribution-integrated-{name}.csv";dest=Path(temp)/f"{name}.csv"
             run(source,dest)
             with dest.open() as f: rows=list(csv.DictReader(f))
+            with (R/f"distribution-integrated-{name}-results.csv").open() as f: published=list(csv.DictReader(f))
+            assert len(published)==len(rows)
             assert len(rows)==len(m["cases"])
             for i,(a,row) in enumerate(zip(m["cases"],rows),1):
                 assert row["experiment"]==name and int(row["case"])==i
@@ -53,6 +55,12 @@ def main():
                 ref=list(map(float,row["outputs"].split()))
                 native=list(map(float,subprocess.check_output([str(exe),name,*map(str,a)],text=True).strip().split(",")))
                 assert len(ref)==len(native)
+                stored=published[i-1]
+                assert stored["experiment"]==name and int(stored["case"])==i
+                assert list(map(float,stored["inputs"].split()))==a
+                values=list(map(float,stored["outputs"].split()))
+                assert len(values)==len(native)
+                for x,y in zip(native,values): close(x,y)
                 for x,y in zip(native,ref): close(x,y);coords+=1
                 invariants(name,a,native);cases+=1
             assert subprocess.run([str(exe),name,"nan"],capture_output=True).returncode!=0

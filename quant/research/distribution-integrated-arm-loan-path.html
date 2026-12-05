@@ -13,6 +13,18 @@
 <tr><td>10</td><td><code>100000 12 0.04 0.05 0.01 0.05 0.01 0.02 0.08 0.1 0.01 -0.02 0.07</code></td></tr>
 <tr><td>11</td><td><code>100000 60 0.04 0.05 0.01 0.05 0.01 0.02 0.08 0.1 0.01 -0.02 0.07</code></td></tr>
 <tr><td>12</td><td><code>100000 360 0.04 0.05 0.01 0.05 0.01 0.02 0.08 0.1 0.01 -0.02 0.07</code></td></tr></tbody></table></section>
+<section><h2>完整数值结果</h2><p><a href="distribution-integrated-arm-loan-path-results.csv" download>下载完整双精度结果CSV</a>。下表按上述输出字段顺序展示所有情景，每行与输入表的案例编号对应。显示值保留约九位有效数字；CSV保留十七位有效数字。</p><table><thead><tr><th>案例</th><th>完整输出向量</th></tr></thead><tbody><tr><td>1</td><td><code>58817.9436，41182.0564，1406.92941，42588.9858，0.04，0.04，8557.24623</code></td></tr>
+<tr><td>2</td><td><code>92407.2372，7592.76281，1618.9618，9211.72461，0.04，0.04，1886.3982</code></td></tr>
+<tr><td>3</td><td><code>99271.126，728.873954，1662.21661，2391.09056，0.04，0.04，536.693023</code></td></tr>
+<tr><td>4</td><td><code>58938.6868，41061.3132，1756.48246，42817.7957，0.05，0.05，8603.13651</code></td></tr>
+<tr><td>5</td><td><code>92585.4489，7414.5511，2024.54467，9439.09577，0.05，0.05，1932.55098</code></td></tr>
+<tr><td>6</td><td><code>99390.8056，609.194435，2078.64796，2687.84239，0.05，0.05，599.426868</code></td></tr>
+<tr><td>7</td><td><code>59059.2556，40940.7444，2106.54606，43047.2905，0.06，0.06，8649.16371</code></td></tr>
+<tr><td>8</td><td><code>92760.8142，7239.18581，2430.70771，9669.89352，0.06，0.06，1979.387</code></td></tr>
+<tr><td>9</td><td><code>99494.1369，505.863081，2495.31053，3001.17361，0.06，0.06，665.18543</code></td></tr>
+<tr><td>10</td><td><code>59323.7413，40676.2587，2892.3924，43568.6511，0.09，0.08，8745.14768</code></td></tr>
+<tr><td>11</td><td><code>93136.1644，6863.83563，3328.96363，10192.7993，0.09，0.08，2075.83552</code></td></tr>
+<tr><td>12</td><td><code>99669.9503，330.049747，3412.74865，3742.7984，0.09，0.08，804.622617</code></td></tr></tbody></table></section>
 <section><h2>C++17计算链</h2><pre><code>check(a.size()&gt;=9&amp;&amp;a[0]&gt;0);int n=integer(a[1],1,600);V x(a.begin()+2,a.end());auto rates=compute(&quot;arm-caps&quot;,x);check(rates.size()&lt;=static_cast&lt;size_t&gt;(n));double b=a[0],p=0,i=0,A=0,m=0;for(size_t j=0;j&lt;rates.size();j++){auto z=compute(&quot;arm-recast&quot;,{b,double(n)-double(j),rates[j],1});b=z[1];p+=z[2];i+=z[3];A+=z[0];m=std::max(m,z[0]);}return {b,p,i,A,rates.front(),rates.back(),m};</code></pre></section>
 <section><h2>Python独立参照</h2><pre><code>need(len(a)&gt;=9 and a[0]&gt;0);n=integer(a[1],1,600);r=compute(&quot;arm-caps&quot;,a[2:]);need(len(r)&lt;=n)
 b=a[0];payments=[];interest=[]
