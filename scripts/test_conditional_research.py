@@ -150,7 +150,7 @@ def run_native(exe,name,a):
 
 def assert_published(m,kind,idx,a,native):
     p=R/(("conditional-" if kind=="method" else "conditional-experiment-")+m["id"]+"-results.csv")
-    if not p.exists(): return
+    assert p.is_file(),p
     with p.open() as f: rows=list(csv.DictReader(f))
     assert len(rows)==len(m["cases"])
     row=rows[idx-1]

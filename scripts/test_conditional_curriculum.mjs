@@ -6,10 +6,10 @@ const dir=path.resolve('quant/research');
 const read=name=>JSON.parse(fs.readFileSync(path.join(dir,name),'utf8'));
 const methods=[...read('conditional-probability-cases.json'),...read('conditional-markets-cases.json')];
 const ex=read('conditional-experiment-cases.json'),groups=[...new Set(methods.map(m=>m.g))];
-const pages=['conditional-research.html','conditional-theory.html','conditional-experiments.html',
+const pages=['conditional-research.html','conditional-theory.html','conditional-experiments.html','conditional-results.html',
  ...groups.flatMap(g=>['conditional-'+g+'.html','conditional-theory-'+g+'.html']),
  ...methods.map(m=>'conditional-'+m.id+'.html'),...ex.map(m=>'conditional-experiment-'+m.id+'.html')];
-assert.equal(pages.length,91);
+assert.equal(pages.length,92);
 assert.equal(new Set(pages).size,pages.length);
 let formula=0,links=0,units=0;
 const unescape=s=>s.replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&').replaceAll('&quot;','"');
@@ -31,3 +31,5 @@ assert.equal(formula,216);assert.equal(units,48);
 for(const g of groups){assert.equal(methods.filter(m=>m.g===g).length,6);assert.equal(ex.filter(m=>m.g===g).length,3)}
 for(const f of ['quant/research/index.html','quant/sidebar-v2.js','quant/cpp/index.html','quant/math/index.html','quant/ml/index.html','quant/assets/index.html','quant/audit/index.html','quant/feeds/index.html'])assert.ok(fs.readFileSync(f,'utf8').includes('conditional-'));
 console.log(pages.length+' pages; '+formula+' strict KaTeX groups; '+units+' theory units; '+links+' local links');
+
+for(const m of [...methods,...ex]){const stem='conditional-'+(ex.includes(m)?'experiment-':'')+m.id;assert.ok(fs.existsSync(path.join(dir,stem+'-results.csv')));assert.ok(fs.readFileSync(path.join(dir,'conditional-results.html'),'utf8').includes(stem+'-results.csv'))}
