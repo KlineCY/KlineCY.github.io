@@ -116,10 +116,9 @@ def main():
             cases=coords=invalid=0
             for m in (x for x in D if x["g"]==group):
                 name=m["id"];published=R/f"process-{name}-results.csv"
-                if published.exists():
-                    with published.open() as f: rows=list(csv.DictReader(f))
-                    assert len(rows)==len(m["cases"])
-                else: rows=None
+                assert published.is_file(),published
+                with published.open() as f: rows=list(csv.DictReader(f))
+                assert len(rows)==len(m["cases"])
                 for i,a in enumerate(m["cases"],1):
                     try:
                         native=list(map(float,subprocess.check_output([str(exe),name,*map(str,a)],text=True,stderr=subprocess.STDOUT).strip().split(",")))

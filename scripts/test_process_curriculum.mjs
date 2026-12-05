@@ -22,3 +22,5 @@ for(const file of pages){
 assert.equal(formulas,102);
 for(const f of ['quant/research/index.html','quant/sidebar-v2.js','quant/cpp/index.html','quant/math/index.html','quant/ml/index.html','quant/assets/index.html','quant/audit/index.html','quant/feeds/index.html'])assert.ok(fs.readFileSync(f,'utf8').includes('process-'));
 console.log(pages.length+' pages; '+formulas+' strict formula groups; '+links+' local links');
+
+for(const m of D){assert.ok(fs.existsSync(path.join(dir,'process-'+m.id+'-results.csv')));assert.ok(fs.readFileSync(path.join(dir,'process-results.html'),'utf8').includes('process-'+m.id+'-results.csv'))}
