@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>两状态平稳Markov链的熵率｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>两状态平稳Markov链的熵率</h1><p><a href="conditional-research.html">条件分布、定价与研究识别</a>　<a href="./">策略研究</a>　<a href="../cpp/">C++研究工具</a></p></header>
+<section><p><a href="conditional-information.html">信息论与概率分布比较</a>　<a href="conditional-theory-information.html">贯通理论</a>　<a href="conditional-experiments.html">联合实验</a></p><h2>定义与输入</h2><p>转移p01、p10。</p><p>p01,p10∈(0,1]；唯一平稳分布；按自然对数。</p><p>输出：平稳状态0/1概率、熵率、单时点熵、相邻状态互信息。</p></section>
+<section><h2>基本数学关系</h2><div class="equation">$$\pi_0=\frac{p_{10}}{p_{01}+p_{10}},\quad\pi_1=1-\pi_0,\quad h=-\sum_i\pi_i\sum_jP_{ij}\log P_{ij}$$</div><div class="equation">$$H(X_1,\ldots,X_T)=H(\pi)+(T-1)h,\quad I(X_t;X_{t+1})=H(\pi)-h$$</div><p>平稳方程给出两个方向的概率流量相等。Markov条件独立使序列熵链式分解为初始熵与逐步条件熵；平稳情况下条件熵相同，除以T得到熵率。Python通过联合概率表的熵减平稳边际熵计算。</p></section>
+<section><h2>研究应用与边界</h2><p>适用于离散市场状态的不确定性描述。低熵率可来自持续性或周期性，不能直接等同于可交易预测优势。</p></section>
+<section><h2>参数实验</h2><p>接口方法名：<code>markov-entropy-rate</code>。每组完整输入均与独立参考逐坐标比较。</p><table><thead><tr><th>案例</th><th>输入向量</th></tr></thead><tbody><tr><td>1</td><td><code>0.01 0.1</code></td></tr>
+<tr><td>2</td><td><code>0.01 0.5</code></td></tr>
+<tr><td>3</td><td><code>0.01 1</code></td></tr>
+<tr><td>4</td><td><code>0.1 0.1</code></td></tr>
+<tr><td>5</td><td><code>0.1 0.5</code></td></tr>
+<tr><td>6</td><td><code>0.1 1</code></td></tr>
+<tr><td>7</td><td><code>0.3 0.1</code></td></tr>
+<tr><td>8</td><td><code>0.3 0.5</code></td></tr>
+<tr><td>9</td><td><code>0.3 1</code></td></tr>
+<tr><td>10</td><td><code>0.5 0.1</code></td></tr>
+<tr><td>11</td><td><code>0.5 0.5</code></td></tr>
+<tr><td>12</td><td><code>0.5 1</code></td></tr>
+<tr><td>13</td><td><code>1 0.1</code></td></tr>
+<tr><td>14</td><td><code>1 0.5</code></td></tr>
+<tr><td>15</td><td><code>1 1</code></td></tr></tbody></table></section>
+<section><h2>C++17核心实现</h2><pre><code>check(a.size()==2&amp;&amp;a[0]&gt;0&amp;&amp;a[0]&lt;=1&amp;&amp;a[1]&gt;0&amp;&amp;a[1]&lt;=1);double p=a[0],q=a[1],x=q/(p+q),y=1-x,h=x*entropy({1-p,p})+y*entropy({q,1-q}),H=entropy({x,y});return {x,y,h,H,H-h};</code></pre></section><section><h2>Python参考实现</h2><pre><code>need(len(a)==2 and all(0&lt;x&lt;=1 for x in a));p,q=a;x=q/(p+q);y=p/(p+q)
+H=entropy([x,y]);joint=entropy([x*(1-p),x*p,y*q,y*(1-q)]);h=joint-H
+return [x,y,h,H,H-h]</code></pre></section>
+<section><h2>可复现计算</h2><p><a href="../cpp/conditional_probability.cpp" download>C++17完整计算接口</a>　<a href="conditional_probability.py" download>Python独立参考</a>　<a href="conditional-probability-cases.json" download>完整参数与定义域样例</a>。</p><p>统一入口接收方法名与空格分隔的数值参数。结果按本章规定的顺序返回逗号分隔的双精度数值。数据均为确定性合成输入，不代表实际市场业绩。</p></section><section><h2>理论资料</h2><p><a href="https://ocw.mit.edu/courses/6-441-information-theory-spring-2016/pages/lecture-notes/">参考资料1</a></p><p>公式为基于明确数学假设的独立推导。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

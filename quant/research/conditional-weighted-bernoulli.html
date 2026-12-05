@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>异质整数敞口的格点损失分布｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>异质整数敞口的格点损失分布</h1><p><a href="conditional-research.html">条件分布、定价与研究识别</a>　<a href="./">策略研究</a>　<a href="../cpp/">C++研究工具</a></p></header>
+<section><p><a href="conditional-lattice.html">离散概率与格点分布</a>　<a href="conditional-theory-lattice.html">贯通理论</a>　<a href="conditional-experiments.html">联合实验</a></p><h2>定义与输入</h2><p>n、n个成功概率、n个正整数敞口。</p><p>1≤n≤10；敞口1至20；概率合法。</p><p>输出：完整格点PMF、均值、方差。</p></section>
+<section><h2>基本数学关系</h2><div class="equation">$$L=\sum_i w_iB_i,\quad G_L(z)=\prod_i(1-p_i+p_i z^{w_i})$$</div><div class="equation">$$E[L]=\sum_i w_i p_i,\quad \operatorname{Var}(L)=\sum_i w_i^2p_i(1-p_i)$$</div><p>将一次成功的格点跳跃由1改为w_i。独立生成函数相乘后系数仍是概率质量。格点范围由敞口之和而非样本数决定，倒序更新防止同一个风险事件被重复使用。枚举参考直接构造每个状态的损失与概率。</p></section>
+<section><h2>研究应用与边界</h2><p>用于独立敞口的离散损失研究；格点单位需要明确，非整数金额的离散化会改变尾部位置，相关违约需要另一层条件模型。</p></section>
+<section><h2>参数实验</h2><p>接口方法名：<code>weighted-bernoulli</code>。每组完整输入均与独立参考逐坐标比较。</p><table><thead><tr><th>案例</th><th>输入向量</th></tr></thead><tbody><tr><td>1</td><td><code>4 0 0.2 0.6 1 1 2 4 5</code></td></tr>
+<tr><td>2</td><td><code>5 0.2 0 0.3 0.7 0.9 2 2 3 5 8</code></td></tr>
+<tr><td>3</td><td><code>4 0.1 0.2 0.6 0.9 1 2 4 5</code></td></tr>
+<tr><td>4</td><td><code>5 0.2 0.1 0.3 0.7 0.9 2 2 3 5 8</code></td></tr>
+<tr><td>5</td><td><code>4 0.25 0.2 0.6 0.75 1 2 4 5</code></td></tr>
+<tr><td>6</td><td><code>5 0.2 0.25 0.3 0.7 0.9 2 2 3 5 8</code></td></tr>
+<tr><td>7</td><td><code>4 0.5 0.2 0.6 0.5 1 2 4 5</code></td></tr>
+<tr><td>8</td><td><code>5 0.2 0.5 0.3 0.7 0.9 2 2 3 5 8</code></td></tr>
+<tr><td>9</td><td><code>4 0.75 0.2 0.6 0.25 1 2 4 5</code></td></tr>
+<tr><td>10</td><td><code>5 0.2 0.75 0.3 0.7 0.9 2 2 3 5 8</code></td></tr>
+<tr><td>11</td><td><code>4 1 0.2 0.6 0 1 2 4 5</code></td></tr>
+<tr><td>12</td><td><code>5 0.2 1 0.3 0.7 0.9 2 2 3 5 8</code></td></tr></tbody></table></section>
+<section><h2>C++17核心实现</h2><pre><code>int n=integer(a[0],1,10);check(a.size()==1+2u*n);int total=0;std::vector&lt;int&gt;w;for(int i=0;i&lt;n;i++){check(prob(a[1+i]));w.push_back(integer(a[1+n+i],1,20));total+=w.back();}V f(total+1);f[0]=1;int top=0;double m=0,v=0;for(int i=0;i&lt;n;i++){int z=w[i];double p=a[1+i];top+=z;for(int j=top;j&gt;=0;j--)f[j]=(1-p)*f[j]+(j&gt;=z?p*f[j-z]:0);m+=z*p;v+=z*z*p*(1-p);}f.push_back(m);f.push_back(v);return f;</code></pre></section><section><h2>Python参考实现</h2><pre><code>n=integer(a[0],1,10);need(len(a)==1+2*n)
+p=a[1:1+n];w=[integer(x,1,20) for x in a[1+n:]];need(all(prob(x) for x in p))
+f=[0.]*(sum(w)+1)
+for bits in itertools.product((0,1),repeat=n):
+ f[sum(b*z for b,z in zip(bits,w))]+=math.prod(q if b else 1-q for q,b in zip(p,bits))
+return f+[sum(z*q for z,q in zip(w,p)),sum(z*z*q*(1-q) for z,q in zip(w,p))]</code></pre></section>
+<section><h2>可复现计算</h2><p><a href="../cpp/conditional_probability.cpp" download>C++17完整计算接口</a>　<a href="conditional_probability.py" download>Python独立参考</a>　<a href="conditional-probability-cases.json" download>完整参数与定义域样例</a>。</p><p>统一入口接收方法名与空格分隔的数值参数。结果按本章规定的顺序返回逗号分隔的双精度数值。数据均为确定性合成输入，不代表实际市场业绩。</p></section><section><h2>理论资料</h2><p><a href="https://doi.org/10.1016/j.csda.2012.10.006">参考资料1</a></p><p><a href="https://www.cambridge.org/core/journals/astin-bulletin-journal-of-the-iaa/article/evaluating-compound-generalized-poisson-distributions-recursively/F8A79DFF4C1DABE7FBD45BA80053947D">参考资料2</a></p><p>公式为基于明确数学假设的独立推导。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

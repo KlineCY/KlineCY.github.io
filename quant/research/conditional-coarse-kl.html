@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>确定性分组的数据处理不等式｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>确定性分组的数据处理不等式</h1><p><a href="conditional-research.html">条件分布、定价与研究识别</a>　<a href="./">策略研究</a>　<a href="../cpp/">C++研究工具</a></p></header>
+<section><p><a href="conditional-information.html">信息论与概率分布比较</a>　<a href="conditional-theory-information.html">贯通理论</a>　<a href="conditional-experiments.html">联合实验</a></p><h2>定义与输入</h2><p>n、g、p、q、n个0至g−1的组标签。</p><p>2≤n≤100；1≤g≤n；q严格正；标签为整数。</p><p>输出：原KL、合并KL、信息损失、合并p及q。</p></section>
+<section><h2>基本数学关系</h2><div class="equation">$$P_g=\sum_{i:g_i=g}p_i,\quad Q_g=\sum_{i:g_i=g}q_i$$</div><div class="equation">$$D(p\Vert q)-D(P\Vert Q)=\sum_{g:P_g&gt;0}P_gD(p_{\cdot|g}\Vert q_{\cdot|g})\ge0$$</div><p>在每一非空组将对数比拆成组概率比与组内条件概率比。展开求和得到KL链式分解。原生直接计算原散度与聚合散度，参考通过组内条件散度计算差值；空组没有贡献。</p></section>
+<section><h2>研究应用与边界</h2><p>适合比较信息压缩、市场状态聚类和离散特征分组的损失。在预测任务中压缩可能改善泛化，但不能增加关于同一输入的总体KL区分能力。</p></section>
+<section><h2>参数实验</h2><p>接口方法名：<code>coarse-kl</code>。每组完整输入均与独立参考逐坐标比较。</p><table><thead><tr><th>案例</th><th>输入向量</th></tr></thead><tbody><tr><td>1</td><td><code>4 2 0.1 0.2 0.3 0.4 0.25 0.25 0.25 0.25 0 0 1 1</code></td></tr>
+<tr><td>2</td><td><code>4 1 0.1 0.2 0.3 0.4 0.25 0.25 0.25 0.25 0 0 0 0</code></td></tr>
+<tr><td>3</td><td><code>4 4 0.1 0.2 0.3 0.4 0.25 0.25 0.25 0.25 0 1 2 3</code></td></tr>
+<tr><td>4</td><td><code>4 3 0.1 0.2 0.3 0.4 0.1 0.2 0.3 0.4 0 1 1 2</code></td></tr>
+<tr><td>5</td><td><code>4 3 0.1 0.2 0.3 0.4 0.11 0.19 0.3 0.4 0 1 1 2</code></td></tr>
+<tr><td>6</td><td><code>4 3 0.1 0.2 0.3 0.4 0.12000000000000001 0.18000000000000002 0.3 0.4 0 1 1 2</code></td></tr>
+<tr><td>7</td><td><code>4 3 0.1 0.2 0.3 0.4 0.13 0.17 0.3 0.4 0 1 1 2</code></td></tr>
+<tr><td>8</td><td><code>4 3 0.1 0.2 0.3 0.4 0.14 0.16 0.3 0.4 0 1 1 2</code></td></tr>
+<tr><td>9</td><td><code>4 3 0.1 0.2 0.3 0.4 0.15000000000000002 0.15000000000000002 0.3 0.4 0 1 1 2</code></td></tr>
+<tr><td>10</td><td><code>4 3 0.1 0.2 0.3 0.4 0.16 0.14 0.3 0.4 0 1 1 2</code></td></tr>
+<tr><td>11</td><td><code>4 3 0.1 0.2 0.3 0.4 0.17 0.13 0.3 0.4 0 1 1 2</code></td></tr>
+<tr><td>12</td><td><code>4 3 0.1 0.2 0.3 0.4 0.18 0.12000000000000001 0.3 0.4 0 1 1 2</code></td></tr>
+<tr><td>13</td><td><code>4 3 0.1 0.2 0.3 0.4 0.19 0.11000000000000001 0.3 0.4 0 1 1 2</code></td></tr></tbody></table></section>
+<section><h2>C++17核心实现</h2><pre><code>check(a.size()&gt;=2);int n=integer(a[0],2,100),g=integer(a[1],1,n);check(a.size()==2+3u*n);V p(a.begin()+2,a.begin()+2+n),q(a.begin()+2+n,a.begin()+2+2*n),P(g),Q(g);pmf(p);pmf(q);double d=0,e=0;for(int i=0;i&lt;n;i++){check(q[i]&gt;0);int k=integer(a[2+2*n+i],0,g-1);P[k]+=p[i];Q[k]+=q[i];if(p[i])d+=p[i]*std::log(p[i]/q[i]);}for(int j=0;j&lt;g;j++)if(P[j])e+=P[j]*std::log(P[j]/Q[j]);V o{d,e,d-e};o.insert(o.end(),P.begin(),P.end());o.insert(o.end(),Q.begin(),Q.end());return o;</code></pre></section><section><h2>Python参考实现</h2><pre><code>n=integer(a[0],2,100);g=integer(a[1],1,n);need(len(a)==2+3*n);p=a[2:2+n];q=a[2+n:2+2*n];labels=[integer(v,0,g-1) for v in a[2+2*n:]];pmf(p);pmf(q);need(min(q)&gt;0)
+P=[sum(x for x,k in zip(p,labels) if k==j) for j in range(g)];Q=[sum(x for x,k in zip(q,labels) if k==j) for j in range(g)]
+e=sum(x*math.log(x/y) for x,y in zip(P,Q) if x);loss=sum(x*math.log((x/P[k])/(y/Q[k])) for x,y,k in zip(p,q,labels) if x)
+return [e+loss,e,loss]+P+Q</code></pre></section>
+<section><h2>可复现计算</h2><p><a href="../cpp/conditional_probability.cpp" download>C++17完整计算接口</a>　<a href="conditional_probability.py" download>Python独立参考</a>　<a href="conditional-probability-cases.json" download>完整参数与定义域样例</a>。</p><p>统一入口接收方法名与空格分隔的数值参数。结果按本章规定的顺序返回逗号分隔的双精度数值。数据均为确定性合成输入，不代表实际市场业绩。</p></section><section><h2>理论资料</h2><p><a href="https://ocw.mit.edu/courses/6-441-information-theory-spring-2016/pages/lecture-notes/">参考资料1</a></p><p>公式为基于明确数学假设的独立推导。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>
