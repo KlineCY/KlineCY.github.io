@@ -53,6 +53,42 @@ V compute(const std::string& name,const V& a){
     if(name=="mm1-wait-quantile"){
         check(a.size()==4&&a[0]>0&&a[1]>a[0]&&a[2]>=0&&a[3]>0&&a[3]<1);double l=a[0],m=a[1],t=a[2],q=a[3],r=l/m,d=m-l;return {r,r*std::exp(-d*t),std::max(0.0,(std::log(r)-std::log1p(-q))/d),r/d,-std::log1p(-q)/d};
     }
+    if(name=="weighted-wasserstein1"){
+        check(a.size()>=2);int n=integer(a[0],1,100),m=integer(a[1],1,100);check(a.size()==2+2u*(n+m));V x(a.begin()+2,a.begin()+2+n),p(a.begin()+2+n,a.begin()+2+2*n),y(a.begin()+2+2*n,a.begin()+2+2*n+m),q(a.begin()+2+2*n+m,a.end());pmf(p);pmf(q);std::vector<std::pair<double,double>>z;double A=0,B=0;for(int i=0;i<n;i++){z.push_back({x[i],p[i]});A+=x[i]*p[i];}for(int j=0;j<m;j++){z.push_back({y[j],-q[j]});B+=y[j]*q[j];}std::sort(z.begin(),z.end());double c=0,w=0,k=0,last=z[0].first;for(size_t i=0;i<z.size();){double t=z[i].first;w+=std::abs(c)*(t-last);while(i<z.size()&&z[i].first==t)c+=z[i++].second;k=std::max(k,std::abs(c));last=t;}return {w,A,B,std::abs(A-B),k};
+    }
+    if(name=="weighted-wasserstein2"){
+        check(a.size()>=2);int n=integer(a[0],1,100),m=integer(a[1],1,100);check(a.size()==2+2u*(n+m));V p(a.begin()+2+n,a.begin()+2+2*n),q(a.begin()+2+2*n+m,a.end());pmf(p);pmf(q);std::vector<std::pair<double,double>>x,y;double A=0,B=0;for(int i=0;i<n;i++){x.push_back({a[2+i],p[i]});A+=a[2+i]*p[i];}for(int j=0;j<m;j++){y.push_back({a[2+2*n+j],q[j]});B+=a[2+2*n+j]*q[j];}std::sort(x.begin(),x.end());std::sort(y.begin(),y.end());int i=0,j=0;double r=x[0].second,s=y[0].second,w=0,v=0,T=0;while(i<n&&j<m){double z=std::min(r,s),d=std::abs(x[i].first-y[j].first);w+=z*d;v+=z*d*d;T+=z;r-=z;s-=z;if(r<=1e-15){i++;r=i<n?x[i].second:0;}if(s<=1e-15){j++;s=j<m?y[j].second:0;}}return {std::sqrt(v),v,w,std::abs(A-B),T};
+    }
+    if(name=="energy-distance"){
+        check(a.size()>=2);int n=integer(a[0],1,100),m=integer(a[1],1,100);check(a.size()==2+2u*(n+m));V x(a.begin()+2,a.begin()+2+n),p(a.begin()+2+n,a.begin()+2+2*n),y(a.begin()+2+2*n,a.begin()+2+2*n+m),q(a.begin()+2+2*n+m,a.end());pmf(p);pmf(q);std::vector<std::pair<double,double>>z;for(int i=0;i<n;i++)z.push_back({x[i],p[i]});for(int j=0;j<m;j++)z.push_back({y[j],-q[j]});std::sort(z.begin(),z.end());double d=0,c=0,last=z[0].first;for(size_t i=0;i<z.size();){double t=z[i].first;d+=2*c*c*(t-last);while(i<z.size()&&z[i].first==t)c+=z[i++].second;last=t;}double U=0,V=0,W=0;for(int i=0;i<n;i++){for(int j=0;j<m;j++)U+=p[i]*q[j]*std::abs(x[i]-y[j]);for(int j=0;j<n;j++)V+=p[i]*p[j]*std::abs(x[i]-x[j]);}for(int i=0;i<m;i++)for(int j=0;j<m;j++)W+=q[i]*q[j]*std::abs(y[i]-y[j]);return {d,std::sqrt(d),U,V,W};
+    }
+    if(name=="cdf-discrepancies"){
+        check(a.size()>=2);int n=integer(a[0],1,100),m=integer(a[1],1,100);check(a.size()==2+2u*(n+m));V p(a.begin()+2+n,a.begin()+2+2*n),q(a.begin()+2+2*n+m,a.end());pmf(p);pmf(q);V z;for(int i=0;i<n;i++)z.push_back(a[2+i]);for(int j=0;j<m;j++)z.push_back(a[2+2*n+j]);std::sort(z.begin(),z.end());z.erase(std::unique(z.begin(),z.end()),z.end());double F=0,G=0,K=0,H=0,L=0,where=z[0],last=z[0];for(double t:z){L+=sq(F-G)*(t-last);double u=0,v=0;for(int i=0;i<n;i++)if(a[2+i]==t)u+=p[i];for(int j=0;j<m;j++)if(a[2+2*n+j]==t)v+=q[j];F+=u;G+=v;double d=std::abs(F-G);H+=sq(d)*(u+v)/2;if(d>K+1e-12){K=d;where=t;}last=t;}return {K,H,L,where};
+    }
+    if(name=="quantile-barycenter"){
+        check(a.size()>=2);int n=integer(a[0],1,200);double w=a[1];check(prob(w)&&a.size()==2+2u*n);V x(a.begin()+2,a.begin()+2+n),y(a.begin()+2+n,a.end()),z;std::sort(x.begin(),x.end());std::sort(y.begin(),y.end());double C=0,m=0;for(int i=0;i<n;i++){double v=w*x[i]+(1-w)*y[i];z.push_back(v);m+=v/n;C+=w*(1-w)*sq(x[i]-y[i])/n;}double V=0;for(double v:z)V+=sq(v-m)/n;z.insert(z.end(),{C,m,V});return z;
+    }
+    if(name=="wasserstein-robust-mean"){
+        check(a.size()>=4);int n=integer(a[0],1,100);double L=a[1],U=a[2],e=a[3];check(L<=U&&e>=0&&a.size()==4+2u*n);V p(a.begin()+4+n,a.end());pmf(p);double m=0;for(int i=0;i<n;i++){check(a[4+i]>=L&&a[4+i]<=U);m+=a[4+i]*p[i];}double l=std::max(L,m-e),u=std::min(U,m+e);return {m,l,u,m-l,u-m};
+    }
+    if(name=="empirical-cf"){
+        check(a.size()>=2);int n=integer(a[0],1,100);double t=a[1];check(a.size()==2+2u*n);V p(a.begin()+2+n,a.end());pmf(p);double R=0,I=0,m=0,v=0;for(int i=0;i<n;i++){double x=a[2+i];R+=p[i]*std::cos(t*x);I+=p[i]*std::sin(t*x);m+=p[i]*x;}for(int i=0;i<n;i++)v+=p[i]*sq(a[2+i]-m);return {R,I,std::hypot(R,I),m,v};
+    }
+    if(name=="lattice-inverse-cf"){
+        check(a.size()>=2);int n=integer(a[0],1,100),K=integer(a[1],2,128);check(a.size()==2+2u*n);V p(a.begin()+2+n,a.end());pmf(p);std::vector<std::complex<double>>c(K);for(int i=0;i<n;i++){int x=integer(a[2+i],-1000,1000),r=(x%K+K)%K;for(int j=0;j<K;j++){double w=2*pi()*j*r/K;c[j]+=p[i]*std::complex<double>(std::cos(w),std::sin(w));}}V o;double M=0,S=0;for(int r=0;r<K;r++){std::complex<double>z=0;for(int j=0;j<K;j++){double w=-2*pi()*j*r/K;z+=c[j]*std::complex<double>(std::cos(w),std::sin(w));}z/=K;double p=std::max(0.0,z.real());o.push_back(p);S+=p;M=std::max(M,std::abs(z.imag()));}o.insert(o.end(),{S,M});return o;
+    }
+    if(name=="cf-independent-sum"){
+        check(a.size()>=3);int n=integer(a[0],1,100),m=integer(a[1],1,100),K=integer(a[2],2,128);check(a.size()==3+2u*(n+m));V p(a.begin()+3+n,a.begin()+3+2*n),q(a.begin()+3+2*n+m,a.end());pmf(p);pmf(q);std::vector<std::complex<double>>z(K);for(int k=0;k<K;k++){std::complex<double>u=0,v=0;for(int i=0;i<n;i++){int x=integer(a[3+i],-1000,1000),r=(x%K+K)%K;double w=2*pi()*k*r/K;u+=p[i]*std::complex<double>(std::cos(w),std::sin(w));}for(int i=0;i<m;i++){int x=integer(a[3+2*n+i],-1000,1000),r=(x%K+K)%K;double w=2*pi()*k*r/K;v+=q[i]*std::complex<double>(std::cos(w),std::sin(w));}z[k]=u*v;}V o;double S=0,M=0;for(int j=0;j<K;j++){std::complex<double>u=0;for(int k=0;k<K;k++){double w=-2*pi()*k*j/K;u+=z[k]*std::complex<double>(std::cos(w),std::sin(w));}u/=K;double p0=std::max(0.0,u.real());o.push_back(p0);S+=p0;M=std::max(M,std::abs(u.imag()));}o.insert(o.end(),{S,M});return o;
+    }
+    if(name=="cf-compound-poisson-mod"){
+        check(a.size()>=3);double l=a[0];int n=integer(a[1],1,20),K=integer(a[2],2,64);check(l>=0&&l<=10&&a.size()==3+2u*n);V p(a.begin()+3+n,a.end());pmf(p);double M=0,Vr=0;std::vector<int>x;for(int i=0;i<n;i++){int v=integer(a[3+i],0,100);x.push_back(v);M+=l*v*p[i];Vr+=l*v*v*p[i];}std::vector<std::complex<double>>z(K);for(int k=0;k<K;k++){std::complex<double>v=0;for(int i=0;i<n;i++){double w=2*pi()*k*(x[i]%K)/K;v+=p[i]*std::complex<double>(std::cos(w),std::sin(w));}z[k]=std::exp(l*(v-1.0));}V o;double S=0,I=0;for(int r=0;r<K;r++){std::complex<double>v=0;for(int k=0;k<K;k++){double w=-2*pi()*k*r/K;v+=z[k]*std::complex<double>(std::cos(w),std::sin(w));}v/=K;double q=std::max(0.0,v.real());o.push_back(q);S+=q;I=std::max(I,std::abs(v.imag()));}o.insert(o.end(),{S,I,M,Vr});return o;
+    }
+    if(name=="cf-cumulant-small-t"){
+        check(a.size()>=2);int n=integer(a[0],1,100);double h=a[1];check(h>=1e-4&&h<=.2&&a.size()==2+2u*n);V p(a.begin()+2+n,a.end());pmf(p);double I=0,R=0,m=0,v=0;for(int i=0;i<n;i++){double x=a[2+i];check(std::abs(h*x)<=.5);I+=p[i]*std::sin(h*x);R-=2*p[i]*sq(std::sin(h*x/2));m+=p[i]*x;}for(int i=0;i<n;i++)v+=p[i]*sq(a[2+i]-m);double u=I/h,s=-std::log1p(2*R+R*R+I*I)/(h*h);return {u,s,m,v,u-m,s-v};
+    }
+    if(name=="cf-frequency-discrepancy"){
+        check(a.size()>=3);int n=integer(a[0],1,100),m=integer(a[1],1,100),K=integer(a[2],1,50);check(a.size()==3+2u*(n+m+K));int b=3+2*n+2*m;V p(a.begin()+3+n,a.begin()+3+2*n),q(a.begin()+3+2*n+m,a.begin()+b),w(a.begin()+b+K,a.end());pmf(p);pmf(q);pmf(w);double D=0,M=0,A=0,B=0;for(int i=0;i<n;i++)A+=p[i]*a[3+i];for(int j=0;j<m;j++)B+=q[j]*a[3+2*n+j];for(int k=0;k<K;k++){double t=a[b+k];std::complex<double>z=0;for(int i=0;i<n;i++)z+=p[i]*std::exp(std::complex<double>(0,t*a[3+i]));for(int j=0;j<m;j++)z-=q[j]*std::exp(std::complex<double>(0,t*a[3+2*n+j]));D+=w[k]*std::norm(z);M=std::max(M,std::abs(z));}return {D,std::sqrt(D),M,A-B};
+    }
     throw std::invalid_argument("unknown method");
 }
 }

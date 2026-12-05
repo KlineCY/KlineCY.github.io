@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>整数支持的特征函数逆变换与模折叠｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>整数支持的特征函数逆变换与模折叠</h1><p><a href="process-research.html">随机过程、分布运输与稳健推断</a>　<a href="./">策略研究</a></p></header><section><p><a href="process-characteristic.html">特征函数、离散反演与分布辨识</a>　<a href="process-results.html?study=lattice-inverse-cf">数值研究</a></p><h2>模型与定义域</h2><p>输入：n、反演网格K、n个整数支持点、n个权重。</p><p>输出：0至K−1的模折叠概率、质量总和、最大虚部残差。</p><p>1≤n≤100；2≤K≤128；支持整数在[-1000,1000]；权重和1。</p></section><section><h2>数学推导</h2><div class="equation">$$\varphi(2\pi j/K)=\sum_xp_x e^{2\pi ijx/K}$$</div><p>把特征函数代入有限逆变换并交换两重求和，单位根正交关系将每个整数支持点投射到其模K的剩余类。支持范围超过K时，不同概率质量折叠到同一格点；增大网格只能在支持宽度与映射约定适当时消除混叠。参考直接把每个整数支持质量加入对应模类。</p><div class="equation">$$\frac1K\sum_{j=0}^{K-1}\varphi(2\pi j/K)e^{-2\pi ijr/K}=\sum_{x\equiv r\pmod K}p_x$$</div><p>用于格点概率分布的频域反演及混叠诊断，尤其是信用损失、整数计数等离散分布。结果严格是模K概率，而非未经条件说明的原分布PMF。</p></section><section><h2>算法与独立参考</h2><h3>C++17核心</h3><pre><code>check(a.size()&gt;=2);int n=integer(a[0],1,100),K=integer(a[1],2,128);check(a.size()==2+2u*n);V p(a.begin()+2+n,a.end());pmf(p);std::vector&lt;std::complex&lt;double&gt;&gt;c(K);for(int i=0;i&lt;n;i++){int x=integer(a[2+i],-1000,1000),r=(x%K+K)%K;for(int j=0;j&lt;K;j++){double w=2*pi()*j*r/K;c[j]+=p[i]*std::complex&lt;double&gt;(std::cos(w),std::sin(w));}}V o;double M=0,S=0;for(int r=0;r&lt;K;r++){std::complex&lt;double&gt;z=0;for(int j=0;j&lt;K;j++){double w=-2*pi()*j*r/K;z+=c[j]*std::complex&lt;double&gt;(std::cos(w),std::sin(w));}z/=K;double p=std::max(0.0,z.real());o.push_back(p);S+=p;M=std::max(M,std::abs(z.imag()));}o.insert(o.end(),{S,M});return o;</code></pre><h3>Python参考</h3><pre><code>n=integer(a[0],1,100);K=integer(a[1],2,128);need(len(a)==2+2*n);x=[integer(v,-1000,1000) for v in a[2:2+n]];p=a[2+n:];pmf(p);o=[sum(w for v,w in zip(x,p) if v%K==r) for r in range(K)]
+return o+[sum(o),0]</code></pre><p><a href="../cpp/process_research.cpp" download>完整C++17源码</a>　<a href="process_research.py" download>完整Python参考</a>。</p></section><section><h2>参数实验</h2><p>接口名：<code>lattice-inverse-cf</code>。32组确定性合成情景。</p><table><thead><tr><th>案例</th><th>参数</th></tr></thead><tbody><tr><td>1</td><td><code>5 2 -2 0 1 3 11 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>2</td><td><code>5 2 -2 0 1 4 12 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>3</td><td><code>5 2 -2 0 1 8 16 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>4</td><td><code>5 2 -2 0 1 33 41 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>5</td><td><code>5 3 -2 0 1 3 11 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>6</td><td><code>5 3 -2 0 1 4 12 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>7</td><td><code>5 3 -2 0 1 8 16 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>8</td><td><code>5 3 -2 0 1 33 41 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>9</td><td><code>5 4 -2 0 1 3 11 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>10</td><td><code>5 4 -2 0 1 4 12 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>11</td><td><code>5 4 -2 0 1 8 16 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>12</td><td><code>5 4 -2 0 1 33 41 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>13</td><td><code>5 5 -2 0 1 3 11 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>14</td><td><code>5 5 -2 0 1 4 12 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>15</td><td><code>5 5 -2 0 1 8 16 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>16</td><td><code>5 5 -2 0 1 33 41 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>17</td><td><code>5 8 -2 0 1 3 11 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>18</td><td><code>5 8 -2 0 1 4 12 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>19</td><td><code>5 8 -2 0 1 8 16 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>20</td><td><code>5 8 -2 0 1 33 41 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>21</td><td><code>5 16 -2 0 1 3 11 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>22</td><td><code>5 16 -2 0 1 4 12 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>23</td><td><code>5 16 -2 0 1 8 16 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>24</td><td><code>5 16 -2 0 1 33 41 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>25</td><td><code>5 32 -2 0 1 3 11 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>26</td><td><code>5 32 -2 0 1 4 12 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>27</td><td><code>5 32 -2 0 1 8 16 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>28</td><td><code>5 32 -2 0 1 33 41 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>29</td><td><code>5 64 -2 0 1 3 11 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>30</td><td><code>5 64 -2 0 1 4 12 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>31</td><td><code>5 64 -2 0 1 8 16 0.1 0.2 0.3 0.15 0.25</code></td></tr>
+<tr><td>32</td><td><code>5 64 -2 0 1 33 41 0.1 0.2 0.3 0.15 0.25</code></td></tr></tbody></table><p><a href="process-grid-characteristic.csv" download>本领域输入网格</a></p></section><section><h2>参考资料</h2><p><a href="https://ocw.mit.edu/courses/18-175-theory-of-probability-spring-2014/pages/lecture-notes/">MIT 18.175：概率论与特征函数</a>。以上推导以明确模型假设为依据。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

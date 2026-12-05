@@ -1,0 +1,36 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>零频率附近特征函数的均值、方差近似｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>零频率附近特征函数的均值、方差近似</h1><p><a href="process-research.html">随机过程、分布运输与稳健推断</a>　<a href="./">策略研究</a></p></header><section><p><a href="process-characteristic.html">特征函数、离散反演与分布辨识</a>　<a href="process-results.html?study=cf-cumulant-small-t">数值研究</a></p><h2>模型与定义域</h2><p>输入：n、正频率步长h、n个支持点、n个权重。</p><p>输出：Im(phi(h))/h的均值近似、由模的log得到的方差近似、真实均值、真实方差、两项近似误差。</p><p>1≤n≤100；1e−4≤h≤0.2；|h*x|≤0.5；权重和1。</p></section><section><h2>数学推导</h2><div class="equation">$$\varphi(h)=1+ihE[X]-\tfrac12h^2E[X^2]+O(h^3),\quad \frac{\Im\varphi(h)}h=EX+O(h^2)$$</div><p>有限支持允许对每个复指数Taylor展开。虚部除以h得到均值近似；对log特征函数作累积量展开，实部二阶项为−方差乘h²/2。使用实虚部平方的log1p计算模对数，减小接近1时的消减误差。参考用两独立副本差变量的cos期望得到模平方，再稳定计算log1p。</p><div class="equation">$$-\frac{2\log|\varphi(h)|}{h^2}=\operatorname{Var}(X)+O(h^2)$$</div><p>频率步长过大导致截断误差，过小则可能放大浮点误差；近似与理论矩均保留，便于研究数值尺度。无有限二阶矩的分布不能直接使用此有限矩推导。</p></section><section><h2>算法与独立参考</h2><h3>C++17核心</h3><pre><code>check(a.size()&gt;=2);int n=integer(a[0],1,100);double h=a[1];check(h&gt;=1e-4&amp;&amp;h&lt;=.2&amp;&amp;a.size()==2+2u*n);V p(a.begin()+2+n,a.end());pmf(p);double I=0,R=0,m=0,v=0;for(int i=0;i&lt;n;i++){double x=a[2+i];check(std::abs(h*x)&lt;=.5);I+=p[i]*std::sin(h*x);R-=2*p[i]*sq(std::sin(h*x/2));m+=p[i]*x;}for(int i=0;i&lt;n;i++)v+=p[i]*sq(a[2+i]-m);double u=I/h,s=-std::log1p(2*R+R*R+I*I)/(h*h);return {u,s,m,v,u-m,s-v};</code></pre><h3>Python参考</h3><pre><code>n=integer(a[0],1,100);h=a[1];need(1e-4&lt;=h&lt;=.2 and len(a)==2+2*n);x=a[2:2+n];p=a[2+n:];pmf(p);need(all(abs(h*v)&lt;=.5 for v in x));m=sum(v*w for v,w in zip(x,p));v=sum(w*(z-m)**2 for z,w in zip(x,p));u=sum(w*math.sin(h*z)/h for z,w in zip(x,p));z=-2*sum(w*q*math.sin(h*(u-v)/2)**2 for u,w in zip(x,p) for v,q in zip(x,p));s=-math.log1p(z)/h**2
+return [u,s,m,v,u-m,s-v]</code></pre><p><a href="../cpp/process_research.cpp" download>完整C++17源码</a>　<a href="process_research.py" download>完整Python参考</a>。</p></section><section><h2>参数实验</h2><p>接口名：<code>cf-cumulant-small-t</code>。35组确定性合成情景。</p><table><thead><tr><th>案例</th><th>参数</th></tr></thead><tbody><tr><td>1</td><td><code>3 0.0001 -2 0 3 0 0.4 0.6</code></td></tr>
+<tr><td>2</td><td><code>3 0.0001 -2 0 3 0.25 0.30000000000000004 0.44999999999999996</code></td></tr>
+<tr><td>3</td><td><code>3 0.0001 -2 0 3 0.5 0.2 0.3</code></td></tr>
+<tr><td>4</td><td><code>3 0.0001 -2 0 3 0.75 0.1 0.15</code></td></tr>
+<tr><td>5</td><td><code>3 0.0001 -2 0 3 1 0 0</code></td></tr>
+<tr><td>6</td><td><code>3 0.0005 -2 0 3 0 0.4 0.6</code></td></tr>
+<tr><td>7</td><td><code>3 0.0005 -2 0 3 0.25 0.30000000000000004 0.44999999999999996</code></td></tr>
+<tr><td>8</td><td><code>3 0.0005 -2 0 3 0.5 0.2 0.3</code></td></tr>
+<tr><td>9</td><td><code>3 0.0005 -2 0 3 0.75 0.1 0.15</code></td></tr>
+<tr><td>10</td><td><code>3 0.0005 -2 0 3 1 0 0</code></td></tr>
+<tr><td>11</td><td><code>3 0.001 -2 0 3 0 0.4 0.6</code></td></tr>
+<tr><td>12</td><td><code>3 0.001 -2 0 3 0.25 0.30000000000000004 0.44999999999999996</code></td></tr>
+<tr><td>13</td><td><code>3 0.001 -2 0 3 0.5 0.2 0.3</code></td></tr>
+<tr><td>14</td><td><code>3 0.001 -2 0 3 0.75 0.1 0.15</code></td></tr>
+<tr><td>15</td><td><code>3 0.001 -2 0 3 1 0 0</code></td></tr>
+<tr><td>16</td><td><code>3 0.005 -2 0 3 0 0.4 0.6</code></td></tr>
+<tr><td>17</td><td><code>3 0.005 -2 0 3 0.25 0.30000000000000004 0.44999999999999996</code></td></tr>
+<tr><td>18</td><td><code>3 0.005 -2 0 3 0.5 0.2 0.3</code></td></tr>
+<tr><td>19</td><td><code>3 0.005 -2 0 3 0.75 0.1 0.15</code></td></tr>
+<tr><td>20</td><td><code>3 0.005 -2 0 3 1 0 0</code></td></tr>
+<tr><td>21</td><td><code>3 0.01 -2 0 3 0 0.4 0.6</code></td></tr>
+<tr><td>22</td><td><code>3 0.01 -2 0 3 0.25 0.30000000000000004 0.44999999999999996</code></td></tr>
+<tr><td>23</td><td><code>3 0.01 -2 0 3 0.5 0.2 0.3</code></td></tr>
+<tr><td>24</td><td><code>3 0.01 -2 0 3 0.75 0.1 0.15</code></td></tr>
+<tr><td>25</td><td><code>3 0.01 -2 0 3 1 0 0</code></td></tr>
+<tr><td>26</td><td><code>3 0.05 -2 0 3 0 0.4 0.6</code></td></tr>
+<tr><td>27</td><td><code>3 0.05 -2 0 3 0.25 0.30000000000000004 0.44999999999999996</code></td></tr>
+<tr><td>28</td><td><code>3 0.05 -2 0 3 0.5 0.2 0.3</code></td></tr>
+<tr><td>29</td><td><code>3 0.05 -2 0 3 0.75 0.1 0.15</code></td></tr>
+<tr><td>30</td><td><code>3 0.05 -2 0 3 1 0 0</code></td></tr>
+<tr><td>31</td><td><code>3 0.1 -2 0 3 0 0.4 0.6</code></td></tr>
+<tr><td>32</td><td><code>3 0.1 -2 0 3 0.25 0.30000000000000004 0.44999999999999996</code></td></tr>
+<tr><td>33</td><td><code>3 0.1 -2 0 3 0.5 0.2 0.3</code></td></tr>
+<tr><td>34</td><td><code>3 0.1 -2 0 3 0.75 0.1 0.15</code></td></tr>
+<tr><td>35</td><td><code>3 0.1 -2 0 3 1 0 0</code></td></tr></tbody></table><p><a href="process-grid-characteristic.csv" download>本领域输入网格</a></p></section><section><h2>参考资料</h2><p><a href="https://ocw.mit.edu/courses/18-175-theory-of-probability-spring-2014/pages/lecture-notes/">MIT 18.175：概率论与特征函数</a>。以上推导以明确模型假设为依据。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>
