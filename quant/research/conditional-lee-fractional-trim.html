@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lee单调选择下的分数修剪均值界｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>Lee单调选择下的分数修剪均值界</h1><p><a href="conditional-research.html">条件分布、定价与研究识别</a>　<a href="./">策略研究</a>　<a href="../cpp/">C++研究工具</a></p></header>
+<section><p><a href="conditional-identification.html">部分识别、缺失数据与决策界</a>　<a href="conditional-theory-identification.html">贯通理论</a>　<a href="conditional-experiments.html">联合实验</a></p><h2>定义与输入</h2><p>n、m、治疗观测率p1、对照观测率p0、n个治疗观测结果、m个对照观测结果。</p><p>1≤n,m≤200；0<p0≤p1≤1；随机处理且治疗不降低选择概率；等权经验分布。</p><p>输出：始终可观测人群ATE下上界、治疗低端/高端修剪均值、对照均值、保留比例。</p></section>
+<section><h2>基本数学关系</h2><div class="equation">$$\rho=p_0/p_1,\quad \mu_1^L=\frac1\rho\int_0^\rho Q_1(u)\,du,\quad \mu_1^U=\frac1\rho\int_{1-\rho}^1Q_1(u)\,du$$</div><div class="equation">$$ATE_{\rm always\ observed}\in[\mu_1^L-\bar Y_0,\ \mu_1^U-\bar Y_0]$$</div><p>单调选择假设下，对照组被观测者属于始终可观测人群；治疗组被观测者由该人群与因治疗而新增可观测者组成。始终可观测者在治疗观测者中的比例为p0/p1。未知其具体身份时，最低与最高rho份额分别给出治疗均值下上界。分数修剪保留分位边界的部分质量，不把非整数样本数简单四舍五入。</p></section>
+<section><h2>研究应用与边界</h2><p>Lee界针对始终可观测子人群而非全体ATE。单调选择是实质性识别假设，不应仅因治疗观测率较高就断言其成立。</p></section>
+<section><h2>参数实验</h2><p>接口方法名：<code>lee-fractional-trim</code>。每组完整输入均与独立参考逐坐标比较。</p><table><thead><tr><th>案例</th><th>输入向量</th></tr></thead><tbody><tr><td>1</td><td><code>5 4 1 0.1 0 2 4 8 16 1 3 5 7</code></td></tr>
+<tr><td>2</td><td><code>6 3 0.8 0.08000000000000002 -2 0 0 1 4 10 0 1 2</code></td></tr>
+<tr><td>3</td><td><code>5 4 1 0.25 0 2 4 8 16 1 3 5 7</code></td></tr>
+<tr><td>4</td><td><code>6 3 0.8 0.2 -2 0 0 1 4 10 0 1 2</code></td></tr>
+<tr><td>5</td><td><code>5 4 1 0.4 0 2 4 8 16 1 3 5 7</code></td></tr>
+<tr><td>6</td><td><code>6 3 0.8 0.32000000000000006 -2 0 0 1 4 10 0 1 2</code></td></tr>
+<tr><td>7</td><td><code>5 4 1 0.5 0 2 4 8 16 1 3 5 7</code></td></tr>
+<tr><td>8</td><td><code>6 3 0.8 0.4 -2 0 0 1 4 10 0 1 2</code></td></tr>
+<tr><td>9</td><td><code>5 4 1 0.73 0 2 4 8 16 1 3 5 7</code></td></tr>
+<tr><td>10</td><td><code>6 3 0.8 0.584 -2 0 0 1 4 10 0 1 2</code></td></tr>
+<tr><td>11</td><td><code>5 4 1 1 0 2 4 8 16 1 3 5 7</code></td></tr>
+<tr><td>12</td><td><code>6 3 0.8 0.8 -2 0 0 1 4 10 0 1 2</code></td></tr></tbody></table></section>
+<section><h2>C++17核心实现</h2><pre><code>check(a.size()&gt;=4);int n=integer(a[0],1,200),m=integer(a[1],1,200);double p=a[2],q=a[3];check(a.size()==4u+n+m&amp;&amp;p&gt;0&amp;&amp;p&lt;=1&amp;&amp;q&gt;0&amp;&amp;q&lt;=p);V x(a.begin()+4,a.begin()+4+n),y(a.begin()+4+n,a.end());std::sort(x.begin(),x.end());double keep=n*q/p,L=0,U=0,r=keep;for(int i=0;i&lt;n&amp;&amp;r&gt;0;i++){double z=std::min(1.0,r);L+=z*x[i];U+=z*x[n-1-i];r-=z;}L/=keep;U/=keep;double C=std::accumulate(y.begin(),y.end(),0.0)/m;return {L-C,U-C,L,U,C,q/p};</code></pre></section><section><h2>Python参考实现</h2><pre><code>n=integer(a[0],1,200);m=integer(a[1],1,200);p,q=a[2:4];need(len(a)==4+n+m and 0&lt;q&lt;=p&lt;=1);x=sorted(a[4:4+n]);y=a[4+n:];r=q/p
+def integ(l,h): return sum(v*max(0,min(h,(i+1)/n)-max(l,i/n)) for i,v in enumerate(x))/r
+L=integ(0,r);U=integ(1-r,1);C=sum(y)/m
+return [L-C,U-C,L,U,C,r]</code></pre></section>
+<section><h2>可复现计算</h2><p><a href="../cpp/conditional_markets.cpp" download>C++17完整计算接口</a>　<a href="conditional_markets.py" download>Python独立参考</a>　<a href="conditional-markets-cases.json" download>完整参数与定义域样例</a>。</p><p>统一入口接收方法名与空格分隔的数值参数。结果按本章规定的顺序返回逗号分隔的双精度数值。数据均为确定性合成输入，不代表实际市场业绩。</p></section><section><h2>理论资料</h2><p><a href="https://doi.org/10.1016/j.ijar.2004.10.006">参考资料1</a></p><p><a href="https://www.nber.org/papers/w11721">参考资料2</a></p><p>公式为基于明确数学假设的独立推导。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

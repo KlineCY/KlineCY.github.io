@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>平均净效应区间下的随机化最小最大后悔｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>平均净效应区间下的随机化最小最大后悔</h1><p><a href="conditional-research.html">条件分布、定价与研究识别</a>　<a href="./">策略研究</a>　<a href="../cpp/">C++研究工具</a></p></header>
+<section><p><a href="conditional-identification.html">部分识别、缺失数据与决策界</a>　<a href="conditional-theory-identification.html">贯通理论</a>　<a href="conditional-experiments.html">联合实验</a></p><h2>定义与输入</h2><p>效应下界L、上界U、单位处理成本c。</p><p>L≤U；c≥0；决策比例在[0,1]；线性期望福利。</p><p>输出：净效应下上界、最优处理比例、最坏后悔、纯不处理后悔、纯处理后悔。</p></section>
+<section><h2>基本数学关系</h2><div class="equation">$$W(p,\theta)=p\theta,\quad \theta\in[L-c,U-c],\quad \mathcal R(p,\theta)=\max(0,\theta)-p\theta$$</div><div class="equation">$$p^*=\frac{b}{a+b},\quad \mathcal R^*=\frac{ab}{a+b},\qquad a=(-L+c)_+,\quad b=(U-c)_+$$</div><p>净效应为负时最优事后决策是不处理，随机化比例p产生后悔p|theta|；净效应为正时最优事后决策是全部处理，产生后悔(1−p)theta。因此最坏后悔为max(pa,(1−p)b)。两种极端均可能时令两项相等；若区间同号，选择对应纯决策。零区间时任意比例等价，本接口取0。</p></section>
+<section><h2>研究应用与边界</h2><p>该规则适用于线性平均福利和给定识别区间的稳健决策，不代表任何实盘投资配置建议。非线性风险、预算及异质群体约束需要改变决策问题。</p></section>
+<section><h2>参数实验</h2><p>接口方法名：<code>minimax-regret-interval</code>。每组完整输入均与独立参考逐坐标比较。</p><table><thead><tr><th>案例</th><th>输入向量</th></tr></thead><tbody><tr><td>1</td><td><code>-1 1 0</code></td></tr>
+<tr><td>2</td><td><code>-1 1 0.2</code></td></tr>
+<tr><td>3</td><td><code>-1 1 1</code></td></tr>
+<tr><td>4</td><td><code>-0.5 2 0</code></td></tr>
+<tr><td>5</td><td><code>-0.5 2 0.2</code></td></tr>
+<tr><td>6</td><td><code>-0.5 2 1</code></td></tr>
+<tr><td>7</td><td><code>0 1 0</code></td></tr>
+<tr><td>8</td><td><code>0 1 0.2</code></td></tr>
+<tr><td>9</td><td><code>0 1 1</code></td></tr>
+<tr><td>10</td><td><code>1 2 0</code></td></tr>
+<tr><td>11</td><td><code>1 2 0.2</code></td></tr>
+<tr><td>12</td><td><code>1 2 1</code></td></tr>
+<tr><td>13</td><td><code>-2 -1 0</code></td></tr>
+<tr><td>14</td><td><code>-2 -1 0.2</code></td></tr>
+<tr><td>15</td><td><code>-2 -1 1</code></td></tr>
+<tr><td>16</td><td><code>0 0 0</code></td></tr>
+<tr><td>17</td><td><code>0 0 0.2</code></td></tr>
+<tr><td>18</td><td><code>0 0 1</code></td></tr></tbody></table></section>
+<section><h2>C++17核心实现</h2><pre><code>check(a.size()==3&amp;&amp;a[0]&lt;=a[1]&amp;&amp;a[2]&gt;=0);double l=a[0]-a[2],u=a[1]-a[2],A=std::max(0.0,-l),B=std::max(0.0,u),p=A+B&gt;0?B/(A+B):0;return {l,u,p,std::max(p*A,(1-p)*B),B,A};</code></pre></section><section><h2>Python参考实现</h2><pre><code>need(len(a)==3 and a[0]&lt;=a[1] and a[2]&gt;=0);l,u=a[0]-a[2],a[1]-a[2]
+def regret(p): return max(max(0,t)-p*t for t in (l,u))
+if l&gt;=0 and u&gt;0: p=1
+elif u&lt;=0: p=0
+else:
+ lo,hi=0.,1.
+ for _ in range(100):
+  m=(lo+hi)/2
+  if -m*l&lt;(1-m)*u: lo=m
+  else: hi=m
+ p=(lo+hi)/2
+return [l,u,p,regret(p),regret(0),regret(1)]</code></pre></section>
+<section><h2>可复现计算</h2><p><a href="../cpp/conditional_markets.cpp" download>C++17完整计算接口</a>　<a href="conditional_markets.py" download>Python独立参考</a>　<a href="conditional-markets-cases.json" download>完整参数与定义域样例</a>。</p><p>统一入口接收方法名与空格分隔的数值参数。结果按本章规定的顺序返回逗号分隔的双精度数值。数据均为确定性合成输入，不代表实际市场业绩。</p></section><section><h2>理论资料</h2><p><a href="https://doi.org/10.1016/j.ijar.2004.10.006">参考资料1</a></p><p><a href="https://www.nber.org/papers/w11721">参考资料2</a></p><p>公式为基于明确数学假设的独立推导。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

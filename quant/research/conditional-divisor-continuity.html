@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>成分调整时指数除数连续性｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>成分调整时指数除数连续性</h1><p><a href="conditional-research.html">条件分布、定价与研究识别</a>　<a href="./">策略研究</a>　<a href="../cpp/">C++研究工具</a></p></header>
+<section><p><a href="conditional-index.html">指数工程与ETF复制</a>　<a href="conditional-theory-index.html">贯通理论</a>　<a href="conditional-experiments.html">联合实验</a></p><h2>定义与输入</h2><p>n、原除数d、n个调整前成分市值、n个同一估值时刻调整后市值。</p><p>1≤n≤100；d>0；市值非负，前后总市值均正。</p><p>输出：调整前指数、调整后除数、调整后指数、若除数不变的机械变化率。</p></section>
+<section><h2>基本数学关系</h2><div class="equation">$$I^-=\frac{M^-}{d^-},\qquad d^+=d^-\frac{M^+}{M^-}$$</div><div class="equation">$$I^+=\frac{M^+}{d^+}=I^-,\qquad R_{\rm mechanical}=M^+/M^--1$$</div><p>在同一估值时刻，成分或可计入股本变化会改变指数分子，但不应直接产生价格收益。令调整前后指数值相等并解新除数，即得连续性公式。实际规则可能对特别股息、拆分及资本事件指定不同处理，本例只研究同一估值时刻分子变动。</p></section>
+<section><h2>研究应用与边界</h2><p>用于指数复刻与公司行动的账本校验，切勿把实际市场价格变化误作为除数调整。加入或移除成分可用零市值表示。</p></section>
+<section><h2>参数实验</h2><p>接口方法名：<code>divisor-continuity</code>。每组完整输入均与独立参考逐坐标比较。</p><table><thead><tr><th>案例</th><th>输入向量</th></tr></thead><tbody><tr><td>1</td><td><code>4 1 100 200 300 0 100 0 300 0</code></td></tr>
+<tr><td>2</td><td><code>4 10 100 200 300 0 100 0 300 0</code></td></tr>
+<tr><td>3</td><td><code>4 1 100 200 300 0 100 0 300 50</code></td></tr>
+<tr><td>4</td><td><code>4 10 100 200 300 0 100 0 300 50</code></td></tr>
+<tr><td>5</td><td><code>4 1 100 200 300 0 100 0 300 100</code></td></tr>
+<tr><td>6</td><td><code>4 10 100 200 300 0 100 0 300 100</code></td></tr>
+<tr><td>7</td><td><code>4 1 100 200 300 0 100 0 300 200</code></td></tr>
+<tr><td>8</td><td><code>4 10 100 200 300 0 100 0 300 200</code></td></tr>
+<tr><td>9</td><td><code>4 1 100 200 300 0 100 0 300 500</code></td></tr>
+<tr><td>10</td><td><code>4 10 100 200 300 0 100 0 300 500</code></td></tr>
+<tr><td>11</td><td><code>4 1 100 200 300 0 100 0 300 1000</code></td></tr>
+<tr><td>12</td><td><code>4 10 100 200 300 0 100 0 300 1000</code></td></tr></tbody></table></section>
+<section><h2>C++17核心实现</h2><pre><code>check(a.size()&gt;=2);int n=integer(a[0],1,100);check(a.size()==2+2u*n&amp;&amp;a[1]&gt;0);double x=0,y=0;for(int i=0;i&lt;n;i++){check(a[2+i]&gt;=0&amp;&amp;a[2+n+i]&gt;=0);x+=a[2+i];y+=a[2+n+i];}check(x&gt;0&amp;&amp;y&gt;0);double I=x/a[1],d=a[1]*y/x;return {I,d,y/d,y/x-1};</code></pre></section><section><h2>Python参考实现</h2><pre><code>n=integer(a[0],1,100);need(len(a)==2+2*n and a[1]&gt;0 and min(a[2:])&gt;=0);x=sum(a[2:2+n]);y=sum(a[2+n:]);need(x&gt;0 and y&gt;0);I=x/a[1];d=y/I
+return [I,d,I,y/x-1]</code></pre></section>
+<section><h2>可复现计算</h2><p><a href="../cpp/conditional_markets.cpp" download>C++17完整计算接口</a>　<a href="conditional_markets.py" download>Python独立参考</a>　<a href="conditional-markets-cases.json" download>完整参数与定义域样例</a>。</p><p>统一入口接收方法名与空格分隔的数值参数。结果按本章规定的顺序返回逗号分隔的双精度数值。数据均为确定性合成输入，不代表实际市场业绩。</p></section><section><h2>理论资料</h2><p><a href="https://www.spglobal.com/spdji/en/methodology/article/index-mathematics-methodology/">参考资料1</a></p><p>公式为基于明确数学假设的独立推导。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

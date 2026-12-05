@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>不等距看涨报价的数字期权概率界｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>不等距看涨报价的数字期权概率界</h1><p><a href="conditional-research.html">条件分布、定价与研究识别</a>　<a href="./">策略研究</a>　<a href="../cpp/">C++研究工具</a></p></header>
+<section><p><a href="conditional-option.html">无套利期权截面与隐含分布</a>　<a href="conditional-theory-option.html">贯通理论</a>　<a href="conditional-experiments.html">联合实验</a></p><h2>定义与输入</h2><p>n、内部行权价索引i、D、n个K、n个看涨价格。</p><p>3≤n≤40；1≤i≤n−2；与有限无套利截面一致。</p><p>输出：由右侧割线给出的尾概率下界、左侧割线给出的上界、界宽、该离散插值的格点质量。</p></section>
+<section><h2>基本数学关系</h2><div class="equation">$$-\frac{C(K_{i+1})-C(K_i)}{D(K_{i+1}-K_i)}\le Q(S_T&gt;K_i)\le Q(S_T\ge K_i)\le-\frac{C(K_i)-C(K_{i-1})}{D(K_i-K_{i-1})}$$</div><div class="equation">$$q_i^{\rm atom}=s_i-s_{i-1}=\overline p-\underline p$$</div><p>对任意凸看涨价格曲线，左割线斜率不大于左导数，右导数不大于右割线斜率，左导数不大于右导数。将其乘以负的1/D后反转不等式；严格和非严格尾概率分别对应右导数及左导数。离散插值令左右割线恰为局部导数，因此区间宽度正好等于格点原子。</p></section>
+<section><h2>研究应用与边界</h2><p>应用于有限行权价报价下的数字支付与尾概率界。不能直接把割线差当作连续密度值，也不能未经额外假设将区间中点解释为唯一概率。</p></section>
+<section><h2>参数实验</h2><p>接口方法名：<code>digital-secant-bounds</code>。每组完整输入均与独立参考逐坐标比较。</p><table><thead><tr><th>案例</th><th>输入向量</th></tr></thead><tbody><tr><td>1</td><td><code>5 1 0.95 0 60 90 110 150 110.19999999999999 53.199999999999996 30.4 19 0</code></td></tr>
+<tr><td>2</td><td><code>5 2 0.95 0 60 90 110 150 110.19999999999999 53.199999999999996 30.4 19 0</code></td></tr>
+<tr><td>3</td><td><code>5 3 0.95 0 60 90 110 150 110.19999999999999 53.199999999999996 30.4 19 0</code></td></tr>
+<tr><td>4</td><td><code>5 1 1 0 60 90 110 150 116 56 32 20 0</code></td></tr>
+<tr><td>5</td><td><code>5 2 1 0 60 90 110 150 116 56 32 20 0</code></td></tr>
+<tr><td>6</td><td><code>5 3 1 0 60 90 110 150 116 56 32 20 0</code></td></tr>
+<tr><td>7</td><td><code>5 1 0.95 0 60 90 110 150 103.07499999999999 48.925 27.549999999999997 17.099999999999998 0</code></td></tr>
+<tr><td>8</td><td><code>5 2 0.95 0 60 90 110 150 103.07499999999999 48.925 27.549999999999997 17.099999999999998 0</code></td></tr>
+<tr><td>9</td><td><code>5 3 0.95 0 60 90 110 150 103.07499999999999 48.925 27.549999999999997 17.099999999999998 0</code></td></tr>
+<tr><td>10</td><td><code>5 1 1 0 60 90 110 150 108.5 51.5 29 18 0</code></td></tr>
+<tr><td>11</td><td><code>5 2 1 0 60 90 110 150 108.5 51.5 29 18 0</code></td></tr>
+<tr><td>12</td><td><code>5 3 1 0 60 90 110 150 108.5 51.5 29 18 0</code></td></tr>
+<tr><td>13</td><td><code>5 1 0.95 0 60 90 110 150 88.825 40.375 21.849999999999998 13.299999999999999 0</code></td></tr>
+<tr><td>14</td><td><code>5 2 0.95 0 60 90 110 150 88.825 40.375 21.849999999999998 13.299999999999999 0</code></td></tr>
+<tr><td>15</td><td><code>5 3 0.95 0 60 90 110 150 88.825 40.375 21.849999999999998 13.299999999999999 0</code></td></tr>
+<tr><td>16</td><td><code>5 1 1 0 60 90 110 150 93.5 42.5 23 14 0</code></td></tr>
+<tr><td>17</td><td><code>5 2 1 0 60 90 110 150 93.5 42.5 23 14 0</code></td></tr>
+<tr><td>18</td><td><code>5 3 1 0 60 90 110 150 93.5 42.5 23 14 0</code></td></tr>
+<tr><td>19</td><td><code>5 1 0.95 0 60 90 110 150 74.575 31.825 16.15 9.5 0</code></td></tr>
+<tr><td>20</td><td><code>5 2 0.95 0 60 90 110 150 74.575 31.825 16.15 9.5 0</code></td></tr>
+<tr><td>21</td><td><code>5 3 0.95 0 60 90 110 150 74.575 31.825 16.15 9.5 0</code></td></tr>
+<tr><td>22</td><td><code>5 1 1 0 60 90 110 150 78.5 33.5 17 10 0</code></td></tr>
+<tr><td>23</td><td><code>5 2 1 0 60 90 110 150 78.5 33.5 17 10 0</code></td></tr>
+<tr><td>24</td><td><code>5 3 1 0 60 90 110 150 78.5 33.5 17 10 0</code></td></tr>
+<tr><td>25</td><td><code>5 1 0.95 0 60 90 110 150 60.324999999999996 23.275 10.450000000000001 5.7 0</code></td></tr>
+<tr><td>26</td><td><code>5 2 0.95 0 60 90 110 150 60.324999999999996 23.275 10.450000000000001 5.7 0</code></td></tr>
+<tr><td>27</td><td><code>5 3 0.95 0 60 90 110 150 60.324999999999996 23.275 10.450000000000001 5.7 0</code></td></tr>
+<tr><td>28</td><td><code>5 1 1 0 60 90 110 150 63.5 24.5 11.000000000000002 6.000000000000001 0</code></td></tr>
+<tr><td>29</td><td><code>5 2 1 0 60 90 110 150 63.5 24.5 11.000000000000002 6.000000000000001 0</code></td></tr>
+<tr><td>30</td><td><code>5 3 1 0 60 90 110 150 63.5 24.5 11.000000000000002 6.000000000000001 0</code></td></tr>
+<tr><td>31</td><td><code>5 1 0.95 0 60 90 110 150 38.949999999999996 10.45 1.9 0 0</code></td></tr>
+<tr><td>32</td><td><code>5 2 0.95 0 60 90 110 150 38.949999999999996 10.45 1.9 0 0</code></td></tr>
+<tr><td>33</td><td><code>5 3 0.95 0 60 90 110 150 38.949999999999996 10.45 1.9 0 0</code></td></tr>
+<tr><td>34</td><td><code>5 1 1 0 60 90 110 150 41 11 2 0 0</code></td></tr>
+<tr><td>35</td><td><code>5 2 1 0 60 90 110 150 41 11 2 0 0</code></td></tr>
+<tr><td>36</td><td><code>5 3 1 0 60 90 110 150 41 11 2 0 0</code></td></tr></tbody></table></section>
+<section><h2>C++17核心实现</h2><pre><code>check(a.size()&gt;=3);int n=integer(a[0],3,40),i=integer(a[1],1,n-2);check(a.size()==3+2u*n);double D=a[2];V k(a.begin()+3,a.begin()+3+n),c(a.begin()+3+n,a.end());auto q=stripatoms(k,c,D);double l=(c[i]-c[i+1])/(D*(k[i+1]-k[i])),u=(c[i-1]-c[i])/(D*(k[i]-k[i-1]));return {l,u,u-l,q[i]};</code></pre></section><section><h2>Python参考实现</h2><pre><code>n=integer(a[0],3,40);i=integer(a[1],1,n-2);need(len(a)==3+2*n);D=a[2];k=a[3:3+n];c=a[3+n:];q=stripatoms(k,c,D);l=sum(q[i+1:]);u=sum(q[i:])
+return [l,u,u-l,q[i]]</code></pre></section>
+<section><h2>可复现计算</h2><p><a href="../cpp/conditional_markets.cpp" download>C++17完整计算接口</a>　<a href="conditional_markets.py" download>Python独立参考</a>　<a href="conditional-markets-cases.json" download>完整参数与定义域样例</a>。</p><p>统一入口接收方法名与空格分隔的数值参数。结果按本章规定的顺序返回逗号分隔的双精度数值。数据均为确定性合成输入，不代表实际市场业绩。</p></section><section><h2>理论资料</h2><p><a href="https://doi.org/10.1086/296025">参考资料1</a></p><p><a href="https://www.quantmax.org/t/options/pricing/distribution/prices-imply-a-distribution">参考资料2</a></p><p>公式为基于明确数学假设的独立推导。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

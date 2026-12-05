@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>分段线性支付的静态看涨复制｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>分段线性支付的静态看涨复制</h1><p><a href="conditional-research.html">条件分布、定价与研究识别</a>　<a href="./">策略研究</a>　<a href="../cpp/">C++研究工具</a></p></header>
+<section><p><a href="conditional-option.html">无套利期权截面与隐含分布</a>　<a href="conditional-theory-option.html">贯通理论</a>　<a href="conditional-experiments.html">联合实验</a></p><h2>定义与输入</h2><p>n、D、n个K、n个看涨价格、n个支付节点值g(K)。</p><p>3≤n≤40；有限支持与无套利看涨截面；支付可非凸。</p><p>输出：静态复制现值、风险中性直接现值、相对残差、初始斜率及n−2个斜率变化。</p></section>
+<section><h2>基本数学关系</h2><div class="equation">$$g(S)=g(0)+m_0 S+\sum_{i=1}^{n-2}(m_i-m_{i-1})(S-K_i)_+$$</div><div class="equation">$$V=Dg(0)+m_0C(0)+\sum_{i=1}^{n-2}(m_i-m_{i-1})C(K_i)$$</div><p>在第一个区间，支付由截距及初始斜率给出；跨过每个内部节点时，看涨支付的斜率增加1，因此以目标斜率变化为系数的看涨组合恰好恢复下一段。归纳至终端支持即可证明恒等式，支付不必凸，负斜率变化对应空头看涨。直接定价以原子概率加权支付值。</p></section>
+<section><h2>研究应用与边界</h2><p>用于分析分段线性衍生支付及静态复制。现实市场买卖价差、可交易行权价、保证金、提前行权及尾部支付限制会使理论复制成本与实际执行成本不同。</p></section>
+<section><h2>参数实验</h2><p>接口方法名：<code>convex-payoff-replication</code>。每组完整输入均与独立参考逐坐标比较。</p><table><thead><tr><th>案例</th><th>输入向量</th></tr></thead><tbody><tr><td>1</td><td><code>5 0.95 0 60 90 110 150 110.19999999999999 53.199999999999996 30.4 19 0 100 40 10 10 50</code></td></tr>
+<tr><td>2</td><td><code>5 0.95 0 60 90 110 150 110.19999999999999 53.199999999999996 30.4 19 0 0 0 0 20 20</code></td></tr>
+<tr><td>3</td><td><code>5 1 0 60 90 110 150 116 56 32 20 0 100 40 10 10 50</code></td></tr>
+<tr><td>4</td><td><code>5 1 0 60 90 110 150 116 56 32 20 0 0 0 0 20 20</code></td></tr>
+<tr><td>5</td><td><code>5 0.95 0 60 90 110 150 103.07499999999999 48.925 27.549999999999997 17.099999999999998 0 100 40 10 10 50</code></td></tr>
+<tr><td>6</td><td><code>5 0.95 0 60 90 110 150 103.07499999999999 48.925 27.549999999999997 17.099999999999998 0 0 0 0 20 20</code></td></tr>
+<tr><td>7</td><td><code>5 1 0 60 90 110 150 108.5 51.5 29 18 0 100 40 10 10 50</code></td></tr>
+<tr><td>8</td><td><code>5 1 0 60 90 110 150 108.5 51.5 29 18 0 0 0 0 20 20</code></td></tr>
+<tr><td>9</td><td><code>5 0.95 0 60 90 110 150 88.825 40.375 21.849999999999998 13.299999999999999 0 100 40 10 10 50</code></td></tr>
+<tr><td>10</td><td><code>5 0.95 0 60 90 110 150 88.825 40.375 21.849999999999998 13.299999999999999 0 0 0 0 20 20</code></td></tr>
+<tr><td>11</td><td><code>5 1 0 60 90 110 150 93.5 42.5 23 14 0 100 40 10 10 50</code></td></tr>
+<tr><td>12</td><td><code>5 1 0 60 90 110 150 93.5 42.5 23 14 0 0 0 0 20 20</code></td></tr>
+<tr><td>13</td><td><code>5 0.95 0 60 90 110 150 74.575 31.825 16.15 9.5 0 100 40 10 10 50</code></td></tr>
+<tr><td>14</td><td><code>5 0.95 0 60 90 110 150 74.575 31.825 16.15 9.5 0 0 0 0 20 20</code></td></tr>
+<tr><td>15</td><td><code>5 1 0 60 90 110 150 78.5 33.5 17 10 0 100 40 10 10 50</code></td></tr>
+<tr><td>16</td><td><code>5 1 0 60 90 110 150 78.5 33.5 17 10 0 0 0 0 20 20</code></td></tr>
+<tr><td>17</td><td><code>5 0.95 0 60 90 110 150 60.324999999999996 23.275 10.450000000000001 5.7 0 100 40 10 10 50</code></td></tr>
+<tr><td>18</td><td><code>5 0.95 0 60 90 110 150 60.324999999999996 23.275 10.450000000000001 5.7 0 0 0 0 20 20</code></td></tr>
+<tr><td>19</td><td><code>5 1 0 60 90 110 150 63.5 24.5 11.000000000000002 6.000000000000001 0 100 40 10 10 50</code></td></tr>
+<tr><td>20</td><td><code>5 1 0 60 90 110 150 63.5 24.5 11.000000000000002 6.000000000000001 0 0 0 0 20 20</code></td></tr>
+<tr><td>21</td><td><code>5 0.95 0 60 90 110 150 38.949999999999996 10.45 1.9 0 0 100 40 10 10 50</code></td></tr>
+<tr><td>22</td><td><code>5 0.95 0 60 90 110 150 38.949999999999996 10.45 1.9 0 0 0 0 0 20 20</code></td></tr>
+<tr><td>23</td><td><code>5 1 0 60 90 110 150 41 11 2 0 0 100 40 10 10 50</code></td></tr>
+<tr><td>24</td><td><code>5 1 0 60 90 110 150 41 11 2 0 0 0 0 0 20 20</code></td></tr></tbody></table></section>
+<section><h2>C++17核心实现</h2><pre><code>check(a.size()&gt;=2);int n=integer(a[0],3,40);check(a.size()==2+3u*n);double D=a[1];V k(a.begin()+2,a.begin()+2+n),c(a.begin()+2+n,a.begin()+2+2*n),g(a.begin()+2+2*n,a.end());auto q=stripatoms(k,c,D);double m=(g[1]-g[0])/(k[1]-k[0]),p=D*g[0]+m*c[0],v=0;V change{m};for(int i=1;i&lt;n-1;i++){double z=(g[i+1]-g[i])/(k[i+1]-k[i]);p+=(z-m)*c[i];change.push_back(z-m);m=z;}for(int i=0;i&lt;n;i++)v+=D*q[i]*g[i];V o{p,v,(p-v)/std::max(1.0,std::abs(v))};o.insert(o.end(),change.begin(),change.end());return o;</code></pre></section><section><h2>Python参考实现</h2><pre><code>n=integer(a[0],3,40);need(len(a)==2+3*n);D=a[1];k=a[2:2+n];c=a[2+n:2+2*n];g=a[2+2*n:];q=stripatoms(k,c,D);v=D*sum(x*y for x,y in zip(q,g));m=[(g[i+1]-g[i])/(k[i+1]-k[i]) for i in range(n-1)]
+return [v,v,0,m[0]]+[m[i]-m[i-1] for i in range(1,n-1)]</code></pre></section>
+<section><h2>可复现计算</h2><p><a href="../cpp/conditional_markets.cpp" download>C++17完整计算接口</a>　<a href="conditional_markets.py" download>Python独立参考</a>　<a href="conditional-markets-cases.json" download>完整参数与定义域样例</a>。</p><p>统一入口接收方法名与空格分隔的数值参数。结果按本章规定的顺序返回逗号分隔的双精度数值。数据均为确定性合成输入，不代表实际市场业绩。</p></section><section><h2>理论资料</h2><p><a href="https://doi.org/10.1086/296025">参考资料1</a></p><p><a href="https://www.quantmax.org/t/options/pricing/distribution/prices-imply-a-distribution">参考资料2</a></p><p>公式为基于明确数学假设的独立推导。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>
