@@ -87,7 +87,7 @@ def main():
             grid=list(csv.DictReader((R/f"computational-{g}-inputs.csv").open()));pos=0
             for m in D:
                 if m["g"]!=g:continue
-                name=m["id"];result=R/f"computational-{name}-results.csv";saved=list(csv.DictReader(result.open())) if result.exists() else []
+                name=m["id"];result=R/f"computational-{name}-results.csv";saved=list(csv.DictReader(result.open()));assert saved
                 if saved:assert len(saved)==len(m["cases"])
                 for i,a in enumerate(m["cases"],1):
                     try:
