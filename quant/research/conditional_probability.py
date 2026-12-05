@@ -124,13 +124,14 @@ def probability(name,a):
         n=integer(a[0],2,128);k=integer(a[1],0,n-1);need(len(a)==2+2*n);x=a[2:2+n];y=a[2+n:]
         def cross(u,v):
          return sum(u[i]*v[j]*cmath.exp(-2j*math.pi*k*(i-j)/n) for i in range(n) for j in range(n))/n**2
-        p=cross(x,x).real;q=cross(y,y).real;need(p>1e-20 and q>1e-20);c=cross(x,y)
+        p=abs(sum(v*cmath.exp(-2j*math.pi*k*i/n) for i,v in enumerate(x)))**2/n**2;q=abs(sum(v*cmath.exp(-2j*math.pi*k*i/n) for i,v in enumerate(y)))**2/n**2;need(p>1e-20 and q>1e-20);c=cross(x,y)
         return [p,q,c.real,c.imag,cmath.phase(c)]
     if name=="welch-coherence":
         n=integer(a[0],4,128);m=integer(a[1],2,n);h=integer(a[2],1,m);k=integer(a[3],0,m-1);need(len(a)==4+2*n);x=a[4:4+n];y=a[4+n:];starts=list(range(0,n-m+1,h))
         def cross(u,v):
          return sum(sum(u[s+i]*v[s+j]*cmath.exp(-2j*math.pi*k*(i-j)/m) for i in range(m) for j in range(m)) for s in starts)/(len(starts)*m*m)
-        p=cross(x,x).real;q=cross(y,y).real;need(p>1e-20 and q>1e-20);c=cross(x,y)
+        def energy(u): return sum(abs(sum(u[s+i]*cmath.exp(-2j*math.pi*k*i/m) for i in range(m)))**2 for s in starts)/(len(starts)*m*m)
+        p=energy(x);q=energy(y);need(p>1e-20 and q>1e-20);c=cross(x,y)
         return [p,q,c.real,c.imag,abs(c)**2/(p*q),len(starts)]
     if name=="fir-response":
         n=integer(a[0],1,100);w=a[1];need(len(a)==2+n and 0<=w<=math.pi+1e-14);h=a[2:];z=complex(0)
