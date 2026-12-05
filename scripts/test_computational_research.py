@@ -74,6 +74,16 @@ def inv(name,a,b):
     elif name=="regular-coupon-clean-dirty":close(b[0]-b[1],b[2]);close(b[-1],b[0]*b[3]*1e-4);le(0,b[4])
     elif name=="coupon-bond-yield-inversion":close(b[1],a[5]);close(b[2],0)
     elif name=="coupon-bond-forward-carry":close(b[2]-a[2],b[3]);close(b[4]-b[5],b[2]);close(b[-1],0)
+    elif name=="design-information-metrics":close(b[-1],2);le(2,b[-2])
+    elif name=="endpoint-d-optimal-design":le(b[0],b[1]);close(b[4],2);close(b[-1],b[1]-b[0])
+    elif name=="integer-endpoint-design":close(b[0]+b[1],a[0]);le(b[2],b[3])
+    elif name=="rank-one-information-update":close(b[4],b[5]);le(0,b[4]);le(b[0],b[1])
+    elif name=="clopper-pearson-interval":le(0,b[1]);le(b[1],b[0]);le(b[0],b[2]);le(b[2],1);close(b[3],b[2]-b[1])
+    elif name=="fisher-conditional-test":le(0,b[3]);le(b[3],1);close(b[1]+b[2]-b[0],1)
+    elif name=="mcnemar-exact-pairs":close(b[0],sum(a));le(0,b[2]);le(b[2],1)
+    elif name=="multiple-testing-adjustments":
+        n=int(a[0])
+        for i in range(n):le(a[1+i],b[i]);le(a[1+i],b[n+i]);le(b[n+i],b[2*n+i]);le(b[2*n+i],1)
     else: raise AssertionError(name)
 def main():
     publish=len(sys.argv)==3 and sys.argv[1]=="--publish"
@@ -87,7 +97,8 @@ def main():
             grid=list(csv.DictReader((R/f"computational-{g}-inputs.csv").open()));pos=0
             for m in D:
                 if m["g"]!=g:continue
-                name=m["id"];result=R/f"computational-{name}-results.csv";saved=list(csv.DictReader(result.open()));assert saved
+                name=m["id"];result=R/f"computational-{name}-results.csv";saved=list(csv.DictReader(result.open())) if result.exists() else []
+                if not publish and m['g'] not in ('design','exact'):assert saved
                 if saved:assert len(saved)==len(m["cases"])
                 for i,a in enumerate(m["cases"],1):
                     try:

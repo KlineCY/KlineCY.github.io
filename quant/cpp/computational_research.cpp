@@ -194,6 +194,30 @@ ck(a.size()==6&&a[5]>0);V z=a;double P=a[5],l=-.2,h=.5;z[5]=l;double A=bond(z)[0
 if(name=="coupon-bond-forward-carry"){
 ck(a.size()>=5);double C=a[0],A=a[1],B=a[2],D=a[3];int n=integer(a[4],0,100);ck(C>=0&&A>=0&&B>=0&&D>0&&D<=2&&a.size()==5+2u*n);double p=0;for(int i=0;i<n;i++){ck(a[5+i]>=0&&a[5+n+i]>0&&a[5+n+i]<=2);p+=a[5+i]*a[5+n+i];}double S=C+A;ck(S>=p);double F=(S-p)/D;return {S,p,F,F-B,S/D,p/D,S/D-p/D-F};
 }
+if(name=="design-information-metrics"){
+ck(a.size()>=1);int n=integer(a[0],2,100);ck(a.size()==3+2u*n);V w(a.begin()+1+n,a.begin()+1+2*n);pmf(w);double s=0,t=0;for(int i=0;i<n;i++){s+=w[i]*a[i+1];t+=w[i]*sq(a[i+1]);}double d=t-s*s;ck(d>1e-12);double c=a[1+2*n],e=a[2+2*n],q=0,r=0;for(int i=0;i<n;i++){double v=(t-2*s*a[i+1]+sq(a[i+1]))/d;q=std::max(q,v);r+=w[i]*v;}return {d,(1+t)/d,2*d/(1+t+std::hypot(1-t,2*s)),(t*c*c-2*s*c*e+e*e)/d,q,r};
+}
+if(name=="endpoint-d-optimal-design"){
+ck(a.size()==4);int n=integer(a[0],2,200);double l=a[1],h=a[2],q=a[3];ck(l<h&&q>0&&q<1);double m=q*l+(1-q)*h,d=q*(1-q)*sq(h-l),opt=sq(h-l)/4,v=0,z=0;for(int i=0;i<n;i++){double x=l+(h-l)*i/(n-1);v=std::max(v,1+sq(x-m)/d);z=std::max(z,1+sq(x-(l+h)/2)/opt);}return {d,opt,std::sqrt(d/opt),v,z,opt-d};
+}
+if(name=="integer-endpoint-design"){
+ck(a.size()==3);int n=integer(a[0],2,200);double l=a[1],h=a[2];ck(l<h);int k=0;double best=-1;for(int j=0;j<=n;j++){double d=double(j)*(n-j)/sq(n)*sq(h-l);if(d>best){best=d;k=j;}}double o=sq(h-l)/4;return {double(k),double(n-k),best,o,std::sqrt(best/o)};
+}
+if(name=="rank-one-information-update"){
+ck(a.size()==7);double A=a[0],B=a[1],C=a[2],x=a[3],w=a[4],c=a[5],e=a[6],d=A*C-B*B;ck(A>0&&d>1e-12&&w>=0);double v=(C*c*c-2*B*c*e+A*e*e)/d,h=(C-2*B*x+A*x*x)/d,z=(c*(C-B*x)+e*(A*x-B))/d;double F=A+w,G=B+w*x,H=C+w*x*x,D=F*H-G*G,u=(H*c*c-2*G*c*e+F*e*e)/D;return {d,D,v,u,v-u,w*z*z/(1+w*h)};
+}
+if(name=="clopper-pearson-interval"){
+ck(a.size()==3);int n=integer(a[0],1,200),k=integer(a[1],0,n);double al=a[2];ck(al>0&&al<1);double L=0,U=1;if(k){double l=0,h=1;for(int j=0;j<70;j++){double m=(l+h)/2;V f=pb(V(n,m));double z=std::accumulate(f.begin()+k,f.end(),0.);if(z<al/2)l=m;else h=m;}L=(l+h)/2;}if(k<n){double l=0,h=1;for(int j=0;j<70;j++){double m=(l+h)/2;V f=pb(V(n,m));double z=std::accumulate(f.begin(),f.begin()+k+1,0.);if(z>al/2)l=m;else h=m;}U=(l+h)/2;}return {double(k)/n,L,U,U-L};
+}
+if(name=="fisher-conditional-test"){
+ck(a.size()==4);int A=integer(a[0],0,200),B=integer(a[1],0,200),C=integer(a[2],0,200),D=integer(a[3],0,200),n=A+B+C+D,r=A+B,c=A+C;ck(n>0&&n<=200);auto lc=[](int n,int k){return std::lgamma(n+1.)-std::lgamma(k+1.)-std::lgamma(n-k+1.);};auto p=[&](int j){return std::exp(lc(c,j)+lc(n-c,r-j)-lc(n,r));};double o=p(A),l=0,h=0,t=0;for(int j=std::max(0,r+c-n);j<=std::min(r,c);j++){double z=p(j);if(j<=A)l+=z;if(j>=A)h+=z;if(z<=o*(1+1e-10))t+=z;}return {o,std::min(1.,l),std::min(1.,h),std::min(1.,t),double(r)*c/n};
+}
+if(name=="mcnemar-exact-pairs"){
+ck(a.size()==2);int b=integer(a[0],0,100),c=integer(a[1],0,100),n=b+c;if(!n)return {0,0,1,0};V f=pb(V(n,.5));double p=2*std::accumulate(f.begin(),f.begin()+std::min(b,c)+1,0.);return {double(n),double(b-c),std::min(1.,p),sq(std::max(0,std::abs(b-c)-1))/n};
+}
+if(name=="multiple-testing-adjustments"){
+ck(a.size()>=1);int n=integer(a[0],1,200);ck(a.size()==1u+n);std::vector<int> ix(n);std::iota(ix.begin(),ix.end(),0);for(int i=0;i<n;i++)ck(a[1+i]>=0&&a[1+i]<=1);std::stable_sort(ix.begin(),ix.end(),[&](int i,int j){return a[i+1]<a[j+1];});V h(n),b(n),y(n);double z=0,H=0;for(int i=0;i<n;i++){H+=1./(i+1);z=std::max(z,(n-i)*a[1+ix[i]]);h[ix[i]]=std::min(1.,z);}z=1;for(int i=n-1;i>=0;i--){z=std::min(z,n*a[1+ix[i]]/(i+1));b[ix[i]]=z;y[ix[i]]=std::min(1.,H*z);}return pack(pack(h,b),y);
+}
 throw std::invalid_argument("unknown model");
 }
 }

@@ -265,4 +265,40 @@ def compute(name,a):
     if name=="coupon-bond-forward-carry":
         ck(len(a)>=5);C,A,B,D=a[:4];n=integer(a[4],0,100);ck(C>=0 and A>=0 and B>=0 and 0<D<=2 and len(a)==5+2*n);c=a[5:5+n];d=a[5+n:];ck(all(x>=0 for x in c) and all(0<x<=2 for x in d));S=C+A;p=dot(c,d);ck(S>=p);f=S/D;g=sum(x*y/D for x,y in zip(c,d));F=f-g
         return [S,p,F,F-B,f,g,0]
+    if name=="design-information-metrics":
+        n=integer(a[0],2,100);ck(len(a)==3+2*n);x=a[1:n+1];w=a[n+1:2*n+1];pmf(w);m=dot(x,w);d=sum(v*(z-m)**2 for z,v in zip(x,w));ck(d>1e-12);t=d+m*m;c,e=a[-2:];h=[1+(z-m)**2/d for z in x];return [d,1+(1+m*m)/d,2*d/(1+t+math.hypot(1-t,2*m)),c*c+(e-m*c)**2/d,max(h),dot(h,w)]
+    if name=="endpoint-d-optimal-design":
+        ck(len(a)==4);n=integer(a[0],2,200);l,h,q=a[1:];ck(l<h and 0<q<1);o=(h-l)**2/4;d=q*(1-q)*(h-l)**2;return [d,o,math.sqrt(4*q*(1-q)),max(1/q,1/(1-q)),2,o-d]
+    if name=="integer-endpoint-design":
+        ck(len(a)==3);n=integer(a[0],2,200);l,h=a[1:];ck(l<h);k=n//2;o=(h-l)**2/4;d=k*(n-k)/n**2*(h-l)**2;return [k,n-k,d,o,math.sqrt(d/o)]
+    if name=="rank-one-information-update":
+        ck(len(a)==7);A,B,C,x,w,c,e=a;d=A*C-B*B;ck(A>0 and d>1e-12 and w>=0);f=[1,x];z,_=chol([[A,B],[B,C]],f);u,_=chol([[A,B],[B,C]],[c,e]);v=dot([c,e],u);h=dot(f,z);r=w*dot([c,e],z)**2/(1+w*h);return [d,d*(1+w*h),v,v-r,r,r]
+    if name=="clopper-pearson-interval":
+        ck(len(a)==3);n=integer(a[0],1,200);k=integer(a[1],0,n);al=a[2];ck(0<al<1)
+        def tail(p,lo,hi):return sum(math.comb(n,i)*p**i*(1-p)**(n-i) for i in range(lo,hi+1))
+        L=0.;U=1.
+        if k:
+         l,h=0.,1.
+         for _ in range(70):
+          m=(l+h)/2
+          if tail(m,k,n)<al/2:l=m
+          else:h=m
+         L=(l+h)/2
+        if k<n:
+         l,h=0.,1.
+         for _ in range(70):
+          m=(l+h)/2
+          if tail(m,0,k)>al/2:l=m
+          else:h=m
+         U=(l+h)/2
+        return [k/n,L,U,U-L]
+    if name=="fisher-conditional-test":
+        ck(len(a)==4);A,B,C,D=[integer(x,0,200) for x in a];n=A+B+C+D;r=A+B;c=A+C;ck(0<n<=200);p={j:math.comb(c,j)*math.comb(n-c,r-j) for j in range(max(0,r+c-n),min(r,c)+1)};z=math.comb(n,r);return [p[A]/z,sum(v for j,v in p.items() if j<=A)/z,sum(v for j,v in p.items() if j>=A)/z,sum(v for v in p.values() if v<=p[A])/z,r*c/n]
+    if name=="mcnemar-exact-pairs":
+        ck(len(a)==2);b,c=[integer(v,0,100) for v in a];n=b+c;return [n,b-c,min(1,2*sum(math.comb(n,j) for j in range(min(b,c)+1))/2**n),max(0,abs(b-c)-1)**2/n] if n else [0,0,1,0]
+    if name=="multiple-testing-adjustments":
+        n=integer(a[0],1,200);p=a[1:];ck(len(p)==n and all(0<=v<=1 for v in p));ix=sorted(range(n),key=lambda i:p[i]);H=sum(1/j for j in range(1,n+1));h=[0.]*n;b=h.copy();y=h.copy()
+        for i,k in enumerate(ix):
+         h[k]=min(1,max((n-j)*p[ix[j]] for j in range(i+1)));b[k]=min(1,min(n*p[ix[j]]/(j+1) for j in range(i,n)));y[k]=min(1,H*b[k])
+        return h+b+y
     raise ValueError('unknown model')

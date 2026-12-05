@@ -1,0 +1,18 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>二项比例的Clopper–Pearson精确置信区间｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>二项比例的Clopper–Pearson精确置信区间</h1><p><a href="computational-research.html">数值计算与统计研究</a>　<a href="./">策略研究</a></p></header><section><h2>模型定义</h2><p><a href="computational-exact.html">有限样本精确检验与多重检验</a>　<a href="computational-results.html?study=clopper-pearson-interval">数值研究结果</a></p><p>输入：试验数n、成功数k、显著性水平alpha。</p><p>输出：样本比例、精确下界、精确上界、区间长度。</p><p>定义域：1≤n≤200，0≤k≤n，0&lt;alpha&lt;1。</p></section><section><h2>推导与算法</h2><div class="equation">$$\Pr_{p_L}(X\ge k)=\alpha/2,\qquad \Pr_{p_U}(X\le k)=\alpha/2$$</div><p>通过反演两个单侧二项检验构造置信区间。边界成功数为0或n时分别固定下界0或上界1。C++以Poisson–Binomial卷积计算同质二项分布；Python直接用组合数和幂函数计算尾概率，独立二分。</p><p>用于有限样本违约率或命中率的不确定性；离散分布使覆盖率一般不低于名义水平，但区间可能保守。</p></section><section><h2>双语言计算</h2><h3>C++17</h3><pre><code>ck(a.size()==3);int n=integer(a[0],1,200),k=integer(a[1],0,n);double al=a[2];ck(al&gt;0&amp;&amp;al&lt;1);double L=0,U=1;if(k){double l=0,h=1;for(int j=0;j&lt;70;j++){double m=(l+h)/2;V f=pb(V(n,m));double z=std::accumulate(f.begin()+k,f.end(),0.);if(z&lt;al/2)l=m;else h=m;}L=(l+h)/2;}if(k&lt;n){double l=0,h=1;for(int j=0;j&lt;70;j++){double m=(l+h)/2;V f=pb(V(n,m));double z=std::accumulate(f.begin(),f.begin()+k+1,0.);if(z&gt;al/2)l=m;else h=m;}U=(l+h)/2;}return {double(k)/n,L,U,U-L};</code></pre><h3>Python独立参照</h3><pre><code>ck(len(a)==3);n=integer(a[0],1,200);k=integer(a[1],0,n);al=a[2];ck(0&lt;al&lt;1)
+def tail(p,lo,hi):return sum(math.comb(n,i)*p**i*(1-p)**(n-i) for i in range(lo,hi+1))
+L=0.;U=1.
+if k:
+ l,h=0.,1.
+ for _ in range(70):
+  m=(l+h)/2
+  if tail(m,k,n)&lt;al/2:l=m
+  else:h=m
+ L=(l+h)/2
+if k&lt;n:
+ l,h=0.,1.
+ for _ in range(70):
+  m=(l+h)/2
+  if tail(m,0,k)&gt;al/2:l=m
+  else:h=m
+ U=(l+h)/2
+return [k/n,L,U,U-L]</code></pre><p><a href="../cpp/computational_research.cpp" download>完整C++17接口</a>　<a href="computational_research.py" download>完整Python接口</a></p></section><section><h2>参数研究</h2><p>75组确定性合成情景。<a href="computational-exact-inputs.csv" download>领域完整输入</a>。</p><p><a href="https://stat.ethz.ch/R-manual/R-devel/library/stats/html/p.adjust.html">R stats：多重检验调整</a></p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>
