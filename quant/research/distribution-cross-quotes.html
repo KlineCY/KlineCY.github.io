@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>交叉汇率与可执行买卖报价｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head>
+<body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>交叉汇率与可执行买卖报价</h1><p><a href="distribution-funding.html">分布风险与跨市场定价</a>　<a href="./">策略研究</a>　<a href="../cpp/">C++研究工具</a></p></header>
+<section><p><a href="distribution-funding-fx.html">外汇报价、跨币种融资与对冲</a>　<a href="distribution-project-fx.html">领域综合研究</a></p><h2>研究对象与定义域</h2><p>AB买价、AB卖价、BC买价、BC卖价、AC直接买价、AC直接卖价。A为本币，B和C为外币；报价AB为A/B。</p><p>所有报价为正；每组买价≤卖价。</p></section>
+<section><h2>数学关系</h2><div class="equation">$$b_{AC}^{\rm syn}=b_{AB}b_{BC},\quad a_{AC}^{\rm syn}=a_{AB}a_{BC},\quad G_1=\frac{b_{AC}}{a_{AB}a_{BC}},\quad G_2=\frac{b_{AB}b_{BC}}{a_{AC}}$$</div></section>
+<section><h2>推导与数值性质</h2><p>买入B用AB卖价、买入C用BC卖价，最终卖C用直接AC买价，形成第一条路径。反向先按直接卖价买C，再逐级按买价卖出。无摩擦可执行套利条件为某路径终值大于初始1；中间价乘积偏离不足以说明可成交。</p></section>
+<section><h2>金融应用与研究边界</h2><p>适用于报价一致性检查，实际交易还需要时间同步、可成交数量、手续费与结算条件。</p></section>
+<section><h2>计算接口与可复现实验</h2><p>方法名：<code>cross-quotes</code>。输出顺序：合成交叉买价、卖价、从1单位A出发两条三角路径的最终A金额。</p><p>示例输入：<code>1.1 1.102 0.9 0.902 0.94 0.942</code>。以下每组输入均由两套独立实现进行逐字段对照，包含非退化情景及适用的极端或极限情景。</p>
+<table><thead><tr><th>情景</th><th>完整输入</th></tr></thead><tbody><tr><td>1</td><td><code>1.1 1.102 0.9 0.902 0.94 0.942</code></td></tr>
+<tr><td>2</td><td><code>1.1 1.102 0.9 0.902 0.98 0.982</code></td></tr>
+<tr><td>3</td><td><code>1.1 1.102 0.9 0.902 1 1.002</code></td></tr>
+<tr><td>4</td><td><code>1.1 1.102 0.9 0.902 1.02 1.022</code></td></tr>
+<tr><td>5</td><td><code>1.1 1.102 0.9 0.902 1.05 1.052</code></td></tr>
+<tr><td>6</td><td><code>1.1 1.102 0.9 0.902 1.1 1.102</code></td></tr></tbody></table></section>
+<section><h2>C++17核心计算</h2><pre><code>check(a.size()==6&amp;&amp;a[0]&gt;0&amp;&amp;a[2]&gt;0&amp;&amp;a[4]&gt;0&amp;&amp;a[0]&lt;=a[1]&amp;&amp;a[2]&lt;=a[3]&amp;&amp;a[4]&lt;=a[5]);double b=a[0]*a[2],s=a[1]*a[3];return {b,s,a[4]/s,b/a[5]};</code></pre><p>公共解析、定义域检验、输出和数学辅助函数在完整源码内。</p></section>
+<section><h2>Python参考计算</h2><pre><code>need(len(a)==6);b1,s1,b2,s2,b3,s3=a;need(0&lt;b1&lt;=s1 and 0&lt;b2&lt;=s2 and 0&lt;b3&lt;=s3)
+return [b1*b2,s1*s2,((1/s1)/s2)*b3,((1/s3)*b2)*b1]</code></pre><p>参考计算共享相同输入和输出约定；采用本章给出的解析关系、直接计数、独立数值方法或恒等式进行校验。</p></section>
+<section><h2>完整计算接口</h2><p><a href="../cpp/distribution_funding.cpp" download>C++17完整源码</a>　<a href="distribution_funding.py" download>Python独立参考</a>　<a href="distribution-funding-cases.json" download>参数与边界样例</a>。</p><p>统一接口使用方法名及空格分隔的有限实数参数，输出逗号分隔的数值。全部输入绝对值不超过10^12，方法还具有各自的经济与数学定义域。所有研究输入为确定性合成数据，不代表真实行情、真实交易或实际证券。</p></section>
+<section><h2>理论来源</h2><p><a href="https://www.bis.org/publications/qr-201609/covered-interest-parity-lost-understanding-cross-currency-basis">主要理论资料</a>　<a href="https://www.bis.org/publications/basic-mechanics-fx-swaps-and-cross-currency-basis-swaps">补充资料</a>。公式为在本章明确假设下的推导；输入及程序为独立教学研究。</p></section>
+</main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

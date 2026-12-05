@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>超阈值平均剩余损失与阈值诊断｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head>
+<body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>超阈值平均剩余损失与阈值诊断</h1><p><a href="distribution-funding.html">分布风险与跨市场定价</a>　<a href="./">策略研究</a>　<a href="../cpp/">C++研究工具</a></p></header>
+<section><p><a href="distribution-funding-extremes.html">极值理论与尾部外推</a>　<a href="distribution-project-extremes.html">领域综合研究</a></p><h2>研究对象与定义域</h2><p>n、阈值u、n个损失。</p><p>2≤n≤500；至少两个损失严格超过u。</p></section>
+<section><h2>数学关系</h2><div class="equation">$$\widehat e(u)=\frac{\sum_i(L_i-u)_+}{\sum_i\mathbf1_{L_i&gt;u}},\qquad \widehat p_u=\frac1n\sum_i\mathbf1_{L_i&gt;u}$$</div></section>
+<section><h2>推导与数值性质</h2><p>先将不超过阈值的损失排除，再以超阈样本数归一化。全样本的正部均值等于超阈概率乘以条件平均超额。对广义Pareto分布且xi小于1，阈值稳定性意味着平均剩余损失随阈值线性变化；经验曲线是诊断而非拟合证明。</p></section>
+<section><h2>金融应用与研究边界</h2><p>阈值上升会降低样本数，提高估计噪声。存在序列聚集时，独立样本置信区间并不适用。</p></section>
+<section><h2>计算接口与可复现实验</h2><p>方法名：<code>mean-excess</code>。输出顺序：超阈值数、超阈概率、平均超额、超额的样本标准差。</p><p>示例输入：<code>8 -2 -2 0 1 2 4 7 11 20</code>。以下每组输入均由两套独立实现进行逐字段对照，包含非退化情景及适用的极端或极限情景。</p>
+<table><thead><tr><th>情景</th><th>完整输入</th></tr></thead><tbody><tr><td>1</td><td><code>8 -2 -2 0 1 2 4 7 11 20</code></td></tr>
+<tr><td>2</td><td><code>8 0 -2 0 1 2 4 7 11 20</code></td></tr>
+<tr><td>3</td><td><code>8 1 -2 0 1 2 4 7 11 20</code></td></tr>
+<tr><td>4</td><td><code>8 2 -2 0 1 2 4 7 11 20</code></td></tr>
+<tr><td>5</td><td><code>8 4 -2 0 1 2 4 7 11 20</code></td></tr>
+<tr><td>6</td><td><code>8 6 -2 0 1 2 4 7 11 20</code></td></tr></tbody></table></section>
+<section><h2>C++17核心计算</h2><pre><code>int n=integer(a[0],2,500);check(a.size()==2u+n);double u=a[1],s=0,m=0;int k=0;for(int i=2;i&lt;n+2;i++)if(a[i]&gt;u){double v=a[i]-u;k++;s+=v;m+=v*v;}check(k&gt;=2);return {double(k),double(k)/n,s/k,std::sqrt(std::max(0.0,(m-s*s/k)/(k-1)))};</code></pre><p>公共解析、定义域检验、输出和数学辅助函数在完整源码内。</p></section>
+<section><h2>Python参考计算</h2><pre><code>n=integer(a[0],2,500);need(len(a)==2+n);x=[v-a[1] for v in a[2:] if v&gt;a[1]];need(len(x)&gt;=2)
+m=statistics.mean(x)
+return [len(x),len(x)/n,m,statistics.stdev(x)]</code></pre><p>参考计算共享相同输入和输出约定；采用本章给出的解析关系、直接计数、独立数值方法或恒等式进行校验。</p></section>
+<section><h2>完整计算接口</h2><p><a href="../cpp/distribution_funding.cpp" download>C++17完整源码</a>　<a href="distribution_funding.py" download>Python独立参考</a>　<a href="distribution-funding-cases.json" download>参数与边界样例</a>。</p><p>统一接口使用方法名及空格分隔的有限实数参数，输出逗号分隔的数值。全部输入绝对值不超过10^12，方法还具有各自的经济与数学定义域。所有研究输入为确定性合成数据，不代表真实行情、真实交易或实际证券。</p></section>
+<section><h2>理论来源</h2><p><a href="https://danpele.github.io/MFM/web/ch7.html">主要理论资料</a>　<a href="https://www.hec.usace.army.mil/confluence/sspdocs/sspum/2.3/distribution-fitting-analysis/distribution-fitting-and-parameter-estimation">补充资料</a>。公式为在本章明确假设下的推导；输入及程序为独立教学研究。</p></section>
+</main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>违约与提前偿付的竞争强度转换｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head>
+<body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>违约与提前偿付的竞争强度转换</h1><p><a href="distribution-funding.html">分布风险与跨市场定价</a>　<a href="./">策略研究</a>　<a href="../cpp/">C++研究工具</a></p></header>
+<section><p><a href="distribution-funding-structured.html">结构化信贷现金流与契约约束</a>　<a href="distribution-project-structured.html">领域综合研究</a></p><h2>研究对象与定义域</h2><p>违约年强度lambda_d、提前偿付年强度lambda_p、期限T、初始余额B、损失率LGD。</p><p>两个强度非负且和≤20；0<T≤10；B>0；LGD∈[0,1]。</p></section>
+<section><h2>数学关系</h2><div class="equation">$$\lambda=\lambda_d+\lambda_p,\quad S=e^{-\lambda T},\quad P_d=\frac{\lambda_d}{\lambda}(1-S),\quad P_p=\frac{\lambda_p}{\lambda}(1-S)$$</div></section>
+<section><h2>推导与数值性质</h2><p>两个独立常数指数等待时间的最小值决定首次退出。违约先发生的概率等于违约密度乘另一事件尚未发生的概率再积分；提前偿付同理。强度总和为0时全部存续。违约本金分解为回收和损失，两者相加才是本金退出。</p></section>
+<section><h2>金融应用与研究边界</h2><p>适用于简化竞争风险现金流与信用压力测试。若实际风险具有年龄、利率及共因子依赖，独立常强度假设不成立。</p></section>
+<section><h2>计算接口与可复现实验</h2><p>方法名：<code>competing-exits</code>。输出顺序：存续余额、违约本金、提前偿付本金、信用损失、违约回收。</p><p>示例输入：<code>0 0 2 100 0.6</code>。以下每组输入均由两套独立实现进行逐字段对照，包含非退化情景及适用的极端或极限情景。</p>
+<table><thead><tr><th>情景</th><th>完整输入</th></tr></thead><tbody><tr><td>1</td><td><code>0 0 2 100 0.6</code></td></tr>
+<tr><td>2</td><td><code>0 0.05 2 100 0.6</code></td></tr>
+<tr><td>3</td><td><code>0 0.3 2 100 0.6</code></td></tr>
+<tr><td>4</td><td><code>0.01 0 2 100 0.6</code></td></tr>
+<tr><td>5</td><td><code>0.01 0.05 2 100 0.6</code></td></tr>
+<tr><td>6</td><td><code>0.01 0.3 2 100 0.6</code></td></tr>
+<tr><td>7</td><td><code>0.1 0 2 100 0.6</code></td></tr>
+<tr><td>8</td><td><code>0.1 0.05 2 100 0.6</code></td></tr>
+<tr><td>9</td><td><code>0.1 0.3 2 100 0.6</code></td></tr>
+<tr><td>10</td><td><code>0.5 0 2 100 0.6</code></td></tr>
+<tr><td>11</td><td><code>0.5 0.05 2 100 0.6</code></td></tr>
+<tr><td>12</td><td><code>0.5 0.3 2 100 0.6</code></td></tr></tbody></table></section>
+<section><h2>C++17核心计算</h2><pre><code>check(a.size()==5);double d=a[0],p=a[1],t=a[2],b=a[3],g=a[4];check(d&gt;=0&amp;&amp;p&gt;=0&amp;&amp;d+p&lt;=20&amp;&amp;t&gt;0&amp;&amp;t&lt;=10&amp;&amp;b&gt;0&amp;&amp;prob(g));double l=d+p,s=std::exp(-l*t),h=l==0?t:-std::expm1(-l*t)/l,D=b*d*h,P=b*p*h;return {b*s,D,P,D*g,D*(1-g)};</code></pre><p>公共解析、定义域检验、输出和数学辅助函数在完整源码内。</p></section>
+<section><h2>Python参考计算</h2><pre><code>need(len(a)==5);d,p,t,b,g=a;need(d&gt;=0 and p&gt;=0 and d+p&lt;=20 and 0&lt;t&lt;=10 and b&gt;0 and prob(g))
+l=d+p;S=b*math.exp(-l*t);exit=b-S;D=exit*d/l if l else 0;P=exit-D
+return [S,D,P,D*g,D*(1-g)]</code></pre><p>参考计算共享相同输入和输出约定；采用本章给出的解析关系、直接计数、独立数值方法或恒等式进行校验。</p></section>
+<section><h2>完整计算接口</h2><p><a href="../cpp/distribution_funding.cpp" download>C++17完整源码</a>　<a href="distribution_funding.py" download>Python独立参考</a>　<a href="distribution-funding-cases.json" download>参数与边界样例</a>。</p><p>统一接口使用方法名及空格分隔的有限实数参数，输出逗号分隔的数值。全部输入绝对值不超过10^12，方法还具有各自的经济与数学定义域。所有研究输入为确定性合成数据，不代表真实行情、真实交易或实际证券。</p></section>
+<section><h2>理论来源</h2><p><a href="https://www.consumerfinance.gov/ask-cfpb/what-are-rate-caps-with-an-adjustable-rate-mortgage-arm-and-how-do-they-work-en-1951/">主要理论资料</a>　<a href="https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/asset-securitization-guideline-2018">补充资料</a>。公式为在本章明确假设下的推导；输入及程序为独立教学研究。</p></section>
+</main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>
