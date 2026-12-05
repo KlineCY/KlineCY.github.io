@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>有限阈值联合尾部与条件超越｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head>
+<body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>有限阈值联合尾部与条件超越</h1><p><a href="distribution-funding.html">分布风险与跨市场定价</a>　<a href="./">策略研究</a>　<a href="../cpp/">C++研究工具</a></p></header>
+<section><p><a href="distribution-funding-dependence.html">多变量依赖与联合尾部</a>　<a href="distribution-project-dependence.html">领域综合研究</a></p><h2>研究对象与定义域</h2><p>n、阈值u、X和Y的伪观测（已在[0,1]）。</p><p>0<u<0.5；两个X尾部均有观测。</p></section>
+<section><h2>数学关系</h2><div class="equation">$$L(u)=\frac{\Pr(U\le u,V\le u)}{\Pr(U\le u)},\qquad U(u)=\frac{\Pr(U&gt;1-u,V&gt;1-u)}{\Pr(U&gt;1-u)}$$</div></section>
+<section><h2>推导与数值性质</h2><p>在连续均匀边际的总体中，条件概率分母为u；经验样本分母应采用实际计数。联合尾部系数定义为u趋近0时的极限，而有限u上的统计量只是条件频率。上尾使用严格大于，避免边界计数约定不一致。</p></section>
+<section><h2>金融应用与研究边界</h2><p>检验共同暴跌和共同上涨是否呈现非对称性；固定阈值下需报告尾部样本数量，避免把一次共同极端事件解释为稳定尾依赖。</p></section>
+<section><h2>计算接口与可复现实验</h2><p>方法名：<code>tail-overlap</code>。输出顺序：下尾联合概率、给定X下尾的Y下尾概率、上尾联合概率、给定X上尾的Y上尾概率。</p><p>示例输入：<code>6 0.11 0.05 0.15 0.3 0.7 0.85 0.95 0.05 0.9 0.25 0.6 0.8 0.99</code>。以下每组输入均由两套独立实现进行逐字段对照，包含非退化情景及适用的极端或极限情景。</p>
+<table><thead><tr><th>情景</th><th>完整输入</th></tr></thead><tbody><tr><td>1</td><td><code>6 0.11 0.05 0.15 0.3 0.7 0.85 0.95 0.05 0.9 0.25 0.6 0.8 0.99</code></td></tr>
+<tr><td>2</td><td><code>6 0.15 0.05 0.15 0.3 0.7 0.85 0.95 0.05 0.9 0.25 0.6 0.8 0.99</code></td></tr>
+<tr><td>3</td><td><code>6 0.21 0.05 0.15 0.3 0.7 0.85 0.95 0.05 0.9 0.25 0.6 0.8 0.99</code></td></tr>
+<tr><td>4</td><td><code>6 0.25 0.05 0.15 0.3 0.7 0.85 0.95 0.05 0.9 0.25 0.6 0.8 0.99</code></td></tr>
+<tr><td>5</td><td><code>6 0.35 0.05 0.15 0.3 0.7 0.85 0.95 0.05 0.9 0.25 0.6 0.8 0.99</code></td></tr>
+<tr><td>6</td><td><code>6 0.45 0.05 0.15 0.3 0.7 0.85 0.95 0.05 0.9 0.25 0.6 0.8 0.99</code></td></tr></tbody></table></section>
+<section><h2>C++17核心计算</h2><pre><code>int n=integer(a[0],2,200);check(a.size()==2+2u*n&amp;&amp;a[1]&gt;0&amp;&amp;a[1]&lt;.5);double l=0,u=0,jl=0,ju=0;for(int i=0;i&lt;n;i++){double x=a[2+i],y=a[2+n+i];check(prob(x)&amp;&amp;prob(y));if(x&lt;=a[1]){l++;jl+=y&lt;=a[1];}if(x&gt;1-a[1]){u++;ju+=y&gt;1-a[1];}}check(l&gt;0&amp;&amp;u&gt;0);return {jl/n,jl/l,ju/n,ju/u};</code></pre><p>公共解析、定义域检验、输出和数学辅助函数在完整源码内。</p></section>
+<section><h2>Python参考计算</h2><pre><code>n=integer(a[0],2,200); t=a[1];need(len(a)==2+2*n and 0&lt;t&lt;.5 and all(prob(x) for x in a[2:]))
+x,y=a[2:2+n],a[2+n:]
+lo={i for i,v in enumerate(x) if v&lt;=t};hi={i for i,v in enumerate(x) if v&gt;1-t};need(lo and hi)
+l=len(lo&amp;{i for i,v in enumerate(y) if v&lt;=t});h=len(hi&amp;{i for i,v in enumerate(y) if v&gt;1-t})
+return [l/n,l/len(lo),h/n,h/len(hi)]</code></pre><p>参考计算共享相同输入和输出约定；采用本章给出的解析关系、直接计数、独立数值方法或恒等式进行校验。</p></section>
+<section><h2>完整计算接口</h2><p><a href="../cpp/distribution_funding.cpp" download>C++17完整源码</a>　<a href="distribution_funding.py" download>Python独立参考</a>　<a href="distribution-funding-cases.json" download>参数与边界样例</a>。</p><p>统一接口使用方法名及空格分隔的有限实数参数，输出逗号分隔的数值。全部输入绝对值不超过10^12，方法还具有各自的经济与数学定义域。所有研究输入为确定性合成数据，不代表真实行情、真实交易或实际证券。</p></section>
+<section><h2>理论来源</h2><p><a href="https://itl.nist.gov/div898/software/dataplot/refman1/auxillar/rankcorr.htm">主要理论资料</a>　<a href="https://www.statsmodels.org/stable/generated/statsmodels.distributions.copula.api.ClaytonCopula.html">补充资料</a>。公式为在本章明确假设下的推导；输入及程序为独立教学研究。</p></section>
+</main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

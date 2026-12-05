@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>浮动利率贷款重设与三类利率上限｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head>
+<body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>浮动利率贷款重设与三类利率上限</h1><p><a href="distribution-funding.html">分布风险与跨市场定价</a>　<a href="./">策略研究</a>　<a href="../cpp/">C++研究工具</a></p></header>
+<section><p><a href="distribution-funding-structured.html">结构化信贷现金流与契约约束</a>　<a href="distribution-project-structured.html">领域综合研究</a></p><h2>研究对象与定义域</h2><p>初始利率r0、初次变化上限c1、后续变化上限c2、终身对称变化上限cl、利率下限f、固定利差m、n个重设指数。</p><p>0≤r0≤1；各cap≥0；0≤f≤r0；cl≤1；1≤n≤100；指数和利差在[-1,1]。</p></section>
+<section><h2>数学关系</h2><div class="equation">$$\ell_t=\max(f,r_0-c_l,r_{t-1}-c_t),\quad u_t=\min(r_0+c_l,r_{t-1}+c_t),\quad r_t=\min(u_t,\max(\ell_t,I_t+m))$$</div></section>
+<section><h2>推导与数值性质</h2><p>将周期约束、终身约束和利率下限取交集。首个重设使用初次调整上限，之后使用后续上限；每次以实际上一期利率为起点。初始利率满足下限且调整区间包含上期值，因此可行区间非空。实际合同的上行与下行上限可能不同，本模型采用对称变化幅度。</p></section>
+<section><h2>金融应用与研究边界</h2><p>用于生成借款人利率压力路径；不能忽略利率上限、利差、初次与后续重设的不同。</p></section>
+<section><h2>计算接口与可复现实验</h2><p>方法名：<code>arm-caps</code>。输出顺序：n次实际年化重设利率。</p><p>示例输入：<code>0.04 0 0.01 0.02 0.01 0.02 0.08 0.1 0.01 -0.02 0.07</code>。以下每组输入均由两套独立实现进行逐字段对照，包含非退化情景及适用的极端或极限情景。</p>
+<table><thead><tr><th>情景</th><th>完整输入</th></tr></thead><tbody><tr><td>1</td><td><code>0.04 0 0.01 0.02 0.01 0.02 0.08 0.1 0.01 -0.02 0.07</code></td></tr>
+<tr><td>2</td><td><code>0.04 0 0.01 0.05 0.01 0.02 0.08 0.1 0.01 -0.02 0.07</code></td></tr>
+<tr><td>3</td><td><code>0.04 0.01 0.01 0.02 0.01 0.02 0.08 0.1 0.01 -0.02 0.07</code></td></tr>
+<tr><td>4</td><td><code>0.04 0.01 0.01 0.05 0.01 0.02 0.08 0.1 0.01 -0.02 0.07</code></td></tr>
+<tr><td>5</td><td><code>0.04 0.02 0.01 0.02 0.01 0.02 0.08 0.1 0.01 -0.02 0.07</code></td></tr>
+<tr><td>6</td><td><code>0.04 0.02 0.01 0.05 0.01 0.02 0.08 0.1 0.01 -0.02 0.07</code></td></tr>
+<tr><td>7</td><td><code>0.04 0.05 0.01 0.02 0.01 0.02 0.08 0.1 0.01 -0.02 0.07</code></td></tr>
+<tr><td>8</td><td><code>0.04 0.05 0.01 0.05 0.01 0.02 0.08 0.1 0.01 -0.02 0.07</code></td></tr></tbody></table></section>
+<section><h2>C++17核心计算</h2><pre><code>check(a.size()&gt;=7&amp;&amp;a.size()&lt;=106);double r0=a[0],c1=a[1],c2=a[2],cl=a[3],f=a[4],m=a[5];check(r0&gt;=0&amp;&amp;r0&lt;=1&amp;&amp;c1&gt;=0&amp;&amp;c2&gt;=0&amp;&amp;cl&gt;=0&amp;&amp;cl&lt;=1&amp;&amp;f&gt;=0&amp;&amp;f&lt;=r0&amp;&amp;std::abs(m)&lt;=1);V out;double r=r0;for(size_t i=6;i&lt;a.size();i++){check(std::abs(a[i])&lt;=1);double c=i==6?c1:c2,l=std::max({f,r0-cl,r-c}),u=std::min(r0+cl,r+c);r=std::clamp(a[i]+m,l,u);out.push_back(r);}return out;</code></pre><p>公共解析、定义域检验、输出和数学辅助函数在完整源码内。</p></section>
+<section><h2>Python参考计算</h2><pre><code>need(7&lt;=len(a)&lt;=106);r0,c1,c2,cl,f,m=a[:6];need(0&lt;=r0&lt;=1 and c1&gt;=0 and c2&gt;=0 and 0&lt;=cl&lt;=1 and 0&lt;=f&lt;=r0 and abs(m)&lt;=1 and all(abs(v)&lt;=1 for v in a[6:]))
+r=r0;out=[]
+for i,x in enumerate(a[6:]):
+ c=c1 if i==0 else c2
+ r=r+min(c,max(-c,x+m-r));r=min(r0+cl,max(f,r0-cl,r));out.append(r)
+return out</code></pre><p>参考计算共享相同输入和输出约定；采用本章给出的解析关系、直接计数、独立数值方法或恒等式进行校验。</p></section>
+<section><h2>完整计算接口</h2><p><a href="../cpp/distribution_funding.cpp" download>C++17完整源码</a>　<a href="distribution_funding.py" download>Python独立参考</a>　<a href="distribution-funding-cases.json" download>参数与边界样例</a>。</p><p>统一接口使用方法名及空格分隔的有限实数参数，输出逗号分隔的数值。全部输入绝对值不超过10^12，方法还具有各自的经济与数学定义域。所有研究输入为确定性合成数据，不代表真实行情、真实交易或实际证券。</p></section>
+<section><h2>理论来源</h2><p><a href="https://www.consumerfinance.gov/ask-cfpb/what-are-rate-caps-with-an-adjustable-rate-mortgage-arm-and-how-do-they-work-en-1951/">主要理论资料</a>　<a href="https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/asset-securitization-guideline-2018">补充资料</a>。公式为在本章明确假设下的推导；输入及程序为独立教学研究。</p></section>
+</main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

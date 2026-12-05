@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Clayton条件分位数的反演｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head>
+<body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>Clayton条件分位数的反演</h1><p><a href="distribution-funding.html">分布风险与跨市场定价</a>　<a href="./">策略研究</a>　<a href="../cpp/">C++研究工具</a></p></header>
+<section><p><a href="distribution-funding-dependence.html">多变量依赖与联合尾部</a>　<a href="distribution-project-dependence.html">领域综合研究</a></p><h2>研究对象与定义域</h2><p>u、条件概率p、theta。</p><p>0.01≤u,p≤0.99；0.05≤theta≤10。</p></section>
+<section><h2>数学关系</h2><div class="equation">$$p=\left(\frac{C(u,v)}u\right)^{1+\theta},\qquad v=\left[1+u^{-\theta}\left(p^{-\theta/(1+\theta)}-1\right)\right]^{-1/\theta}$$</div></section>
+<section><h2>推导与数值性质</h2><p>由条件CDF方程解出C/u，再将Copula定义代入并移项。该函数严格随p递增。C++使用闭式，Python在[0,1]上二分反解条件CDF，避免两种语言复制同一反演公式。</p></section>
+<section><h2>金融应用与研究边界</h2><p>在已给定一个资产的伪观测时产生另一个资产的条件情景；与边际逆CDF结合可生成收益或损失。若边际模型有误，正确的Copula反演也不会保证真实分布。</p></section>
+<section><h2>计算接口与可复现实验</h2><p>方法名：<code>clayton-inverse</code>。输出顺序：条件分位数v、代回条件CDF。</p><p>示例输入：<code>0.2 0.05 0.05</code>。以下每组输入均由两套独立实现进行逐字段对照，包含非退化情景及适用的极端或极限情景。</p>
+<table><thead><tr><th>情景</th><th>完整输入</th></tr></thead><tbody><tr><td>1</td><td><code>0.2 0.05 0.05</code></td></tr>
+<tr><td>2</td><td><code>0.2 0.5 0.05</code></td></tr>
+<tr><td>3</td><td><code>0.2 0.95 0.05</code></td></tr>
+<tr><td>4</td><td><code>0.2 0.05 0.5</code></td></tr>
+<tr><td>5</td><td><code>0.2 0.5 0.5</code></td></tr>
+<tr><td>6</td><td><code>0.2 0.95 0.5</code></td></tr>
+<tr><td>7</td><td><code>0.2 0.05 1</code></td></tr>
+<tr><td>8</td><td><code>0.2 0.5 1</code></td></tr>
+<tr><td>9</td><td><code>0.2 0.95 1</code></td></tr>
+<tr><td>10</td><td><code>0.2 0.05 3</code></td></tr>
+<tr><td>11</td><td><code>0.2 0.5 3</code></td></tr>
+<tr><td>12</td><td><code>0.2 0.95 3</code></td></tr>
+<tr><td>13</td><td><code>0.2 0.05 10</code></td></tr>
+<tr><td>14</td><td><code>0.2 0.5 10</code></td></tr>
+<tr><td>15</td><td><code>0.2 0.95 10</code></td></tr></tbody></table></section>
+<section><h2>C++17核心计算</h2><pre><code>check(a.size()==3&amp;&amp;a[0]&gt;=.01&amp;&amp;a[0]&lt;=.99&amp;&amp;a[1]&gt;=.01&amp;&amp;a[1]&lt;=.99&amp;&amp;a[2]&gt;=.05&amp;&amp;a[2]&lt;=10);double u=a[0],p=a[1],t=a[2],v=std::pow(1+std::pow(u,-t)*std::expm1(-t/(1+t)*std::log(p)),-1/t);double C=std::pow(std::pow(u,-t)+std::pow(v,-t)-1,-1/t);return {v,std::pow(C/u,1+t)};</code></pre><p>公共解析、定义域检验、输出和数学辅助函数在完整源码内。</p></section>
+<section><h2>Python参考计算</h2><pre><code>need(len(a)==3);u,p,t=a;need(.01&lt;=u&lt;=.99 and .01&lt;=p&lt;=.99 and .05&lt;=t&lt;=10)
+def f(v): return (1+u**t*(v**(-t)-1))**(-1-1/t)
+l,h=0.,1.
+for _ in range(100):
+ m=(l+h)/2
+ if f(m)&lt;p: l=m
+ else: h=m
+v=(l+h)/2
+return [v,f(v)]</code></pre><p>参考计算共享相同输入和输出约定；采用本章给出的解析关系、直接计数、独立数值方法或恒等式进行校验。</p></section>
+<section><h2>完整计算接口</h2><p><a href="../cpp/distribution_funding.cpp" download>C++17完整源码</a>　<a href="distribution_funding.py" download>Python独立参考</a>　<a href="distribution-funding-cases.json" download>参数与边界样例</a>。</p><p>统一接口使用方法名及空格分隔的有限实数参数，输出逗号分隔的数值。全部输入绝对值不超过10^12，方法还具有各自的经济与数学定义域。所有研究输入为确定性合成数据，不代表真实行情、真实交易或实际证券。</p></section>
+<section><h2>理论来源</h2><p><a href="https://itl.nist.gov/div898/software/dataplot/refman1/auxillar/rankcorr.htm">主要理论资料</a>　<a href="https://www.statsmodels.org/stable/generated/statsmodels.distributions.copula.api.ClaytonCopula.html">补充资料</a>。公式为在本章明确假设下的推导；输入及程序为独立教学研究。</p></section>
+</main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

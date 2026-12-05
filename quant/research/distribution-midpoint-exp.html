@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>复合中点积分与连续现金流贴现｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head>
+<body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>复合中点积分与连续现金流贴现</h1><p><a href="distribution-funding.html">分布风险与跨市场定价</a>　<a href="./">策略研究</a>　<a href="../cpp/">C++研究工具</a></p></header>
+<section><p><a href="distribution-funding-quadrature.html">数值求积与确定性资产定价积分</a>　<a href="distribution-project-quadrature.html">领域综合研究</a></p><h2>研究对象与定义域</h2><p>k、a、b、n；积分函数为exp(kx)。</p><p>-5≤k≤5；-3≤a<b≤3；1≤n≤10000。</p></section>
+<section><h2>数学关系</h2><div class="equation">$$I_n=h\sum_{j=0}^{n-1}e^{k(a+(j+1/2)h)},\quad h=(b-a)/n,\quad I=\frac{e^{kb}-e^{ka}}{k}$$</div></section>
+<section><h2>推导与数值性质</h2><p>对每个区间在中点作Taylor展开，奇次项积分消失，局部误差为三阶，累加后全局误差为二阶。k为0时解析积分为b-a。Python利用等比数列直接求所有中点权重之和。</p></section>
+<section><h2>金融应用与研究边界</h2><p>令k=-r可计算连续均匀现金流的贴现值；只对连续现金流采用此积分，离散票息必须按支付时点贴现。</p></section>
+<section><h2>计算接口与可复现实验</h2><p>方法名：<code>midpoint-exp</code>。输出顺序：数值积分、解析积分、绝对误差、n加倍时误差。</p><p>示例输入：<code>-2 -0.5 1.5 4</code>。以下每组输入均由两套独立实现进行逐字段对照，包含非退化情景及适用的极端或极限情景。</p>
+<table><thead><tr><th>情景</th><th>完整输入</th></tr></thead><tbody><tr><td>1</td><td><code>-2 -0.5 1.5 4</code></td></tr>
+<tr><td>2</td><td><code>-2 -0.5 1.5 16</code></td></tr>
+<tr><td>3</td><td><code>-2 -0.5 1.5 64</code></td></tr>
+<tr><td>4</td><td><code>0 -0.5 1.5 4</code></td></tr>
+<tr><td>5</td><td><code>0 -0.5 1.5 16</code></td></tr>
+<tr><td>6</td><td><code>0 -0.5 1.5 64</code></td></tr>
+<tr><td>7</td><td><code>0.5 -0.5 1.5 4</code></td></tr>
+<tr><td>8</td><td><code>0.5 -0.5 1.5 16</code></td></tr>
+<tr><td>9</td><td><code>0.5 -0.5 1.5 64</code></td></tr>
+<tr><td>10</td><td><code>2 -0.5 1.5 4</code></td></tr>
+<tr><td>11</td><td><code>2 -0.5 1.5 16</code></td></tr>
+<tr><td>12</td><td><code>2 -0.5 1.5 64</code></td></tr></tbody></table></section>
+<section><h2>C++17核心计算</h2><pre><code>check(a.size()==4);double k=a[0],l=a[1],r=a[2];int n=integer(a[3],1,10000);check(std::abs(k)&lt;=5&amp;&amp;l&gt;=-3&amp;&amp;l&lt;r&amp;&amp;r&lt;=3);auto f=[&amp;](int m){double h=(r-l)/m,s=0;for(int i=0;i&lt;m;i++)s+=std::exp(k*(l+(i+.5)*h));return s*h;};double e=expint(k,l,r),q=f(n);return {q,e,std::abs(q-e),std::abs(f(2*n)-e)};</code></pre><p>公共解析、定义域检验、输出和数学辅助函数在完整源码内。</p></section>
+<section><h2>Python参考计算</h2><pre><code>need(len(a)==4);k,l,r,n=a;n=integer(n,1,10000);need(abs(k)&lt;=5 and -3&lt;=l&lt;r&lt;=3)
+e=expint(k,l,r)
+def f(m):
+ h=(r-l)/m
+ return r-l if k==0 else h*math.exp(k*(l+h/2))*math.expm1(k*(r-l))/math.expm1(k*h)
+q=f(n)
+return [q,e,abs(q-e),abs(f(2*n)-e)]</code></pre><p>参考计算共享相同输入和输出约定；采用本章给出的解析关系、直接计数、独立数值方法或恒等式进行校验。</p></section>
+<section><h2>完整计算接口</h2><p><a href="../cpp/distribution_funding.cpp" download>C++17完整源码</a>　<a href="distribution_funding.py" download>Python独立参考</a>　<a href="distribution-funding-cases.json" download>参数与边界样例</a>。</p><p>统一接口使用方法名及空格分隔的有限实数参数，输出逗号分隔的数值。全部输入绝对值不超过10^12，方法还具有各自的经济与数学定义域。所有研究输入为确定性合成数据，不代表真实行情、真实交易或实际证券。</p></section>
+<section><h2>理论来源</h2><p><a href="https://dlmf.nist.gov/3.5">主要理论资料</a>　<a href="https://dlmf.nist.gov/">补充资料</a>。公式为在本章明确假设下的推导；输入及程序为独立教学研究。</p></section>
+</main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

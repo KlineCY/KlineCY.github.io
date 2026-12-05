@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>POT损失分位数与Expected Shortfall｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head>
+<body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>POT损失分位数与Expected Shortfall</h1><p><a href="distribution-funding.html">分布风险与跨市场定价</a>　<a href="./">策略研究</a>　<a href="../cpp/">C++研究工具</a></p></header>
+<section><p><a href="distribution-funding-extremes.html">极值理论与尾部外推</a>　<a href="distribution-project-extremes.html">领域综合研究</a></p><h2>研究对象与定义域</h2><p>阈值u、超阈概率p_u、xi、beta、置信水平alpha。</p><p>0<p_u≤1；1-p_u<alpha<1；-0.5≤xi≤0.9；beta>0。</p></section>
+<section><h2>数学关系</h2><div class="equation">$$\Pr(L&gt;v)=p_u\bar F(v-u),\quad v_\alpha=u+\frac{\beta}{\xi}\left[\left(\frac{p_u}{1-\alpha}\right)^\xi-1\right],\quad ES_\alpha=v_\alpha+\frac{\beta+\xi(v_\alpha-u)}{1-\xi}$$</div></section>
+<section><h2>推导与数值性质</h2><p>将无条件尾部概率分解为超阈概率与条件生存函数。求出分位数后，阈值稳定性给出超分位数的新尺度beta+xi(v-u)；其期望为新尺度除以1-xi，要求xi小于1。xi趋近0时用对数极限。</p></section>
+<section><h2>金融应用与研究边界</h2><p>分别报告超阈比例、形状与尺度输入，才能判断VaR和ES变化来自何处。本计算不包括尾部参数置信区间。</p></section>
+<section><h2>计算接口与可复现实验</h2><p>方法名：<code>pot-var-es</code>。输出顺序：VaR、ES、超VaR条件剩余损失。</p><p>示例输入：<code>3 0.1 -0.4 1.5 0.95</code>。以下每组输入均由两套独立实现进行逐字段对照，包含非退化情景及适用的极端或极限情景。</p>
+<table><thead><tr><th>情景</th><th>完整输入</th></tr></thead><tbody><tr><td>1</td><td><code>3 0.1 -0.4 1.5 0.95</code></td></tr>
+<tr><td>2</td><td><code>3 0.1 -0.4 1.5 0.99</code></td></tr>
+<tr><td>3</td><td><code>3 0.1 -0.4 1.5 0.999</code></td></tr>
+<tr><td>4</td><td><code>3 0.1 0 1.5 0.95</code></td></tr>
+<tr><td>5</td><td><code>3 0.1 0 1.5 0.99</code></td></tr>
+<tr><td>6</td><td><code>3 0.1 0 1.5 0.999</code></td></tr>
+<tr><td>7</td><td><code>3 0.1 0.2 1.5 0.95</code></td></tr>
+<tr><td>8</td><td><code>3 0.1 0.2 1.5 0.99</code></td></tr>
+<tr><td>9</td><td><code>3 0.1 0.2 1.5 0.999</code></td></tr>
+<tr><td>10</td><td><code>3 0.1 0.5 1.5 0.95</code></td></tr>
+<tr><td>11</td><td><code>3 0.1 0.5 1.5 0.99</code></td></tr>
+<tr><td>12</td><td><code>3 0.1 0.5 1.5 0.999</code></td></tr>
+<tr><td>13</td><td><code>3 0.1 0.85 1.5 0.95</code></td></tr>
+<tr><td>14</td><td><code>3 0.1 0.85 1.5 0.99</code></td></tr>
+<tr><td>15</td><td><code>3 0.1 0.85 1.5 0.999</code></td></tr></tbody></table></section>
+<section><h2>C++17核心计算</h2><pre><code>check(a.size()==5);double u=a[0],p=a[1],x=a[2],b=a[3],q=a[4];check(p&gt;0&amp;&amp;p&lt;=1&amp;&amp;q&gt;1-p&amp;&amp;q&lt;1&amp;&amp;x&gt;=-.5&amp;&amp;x&lt;=.9&amp;&amp;b&gt;0);double l=std::log(p/(1-q)),e=x==0?b*l:b*std::expm1(x*l)/x,v=u+e,m=(b+x*e)/(1-x);return {v,v+m,m};</code></pre><p>公共解析、定义域检验、输出和数学辅助函数在完整源码内。</p></section>
+<section><h2>Python参考计算</h2><pre><code>need(len(a)==5);u,p,x,b,q=a;need(0&lt;p&lt;=1 and 1-p&lt;q&lt;1 and -.5&lt;=x&lt;=.9 and b&gt;0)
+z=(p/(1-q))**x
+v=u+b*math.log(p/(1-q)) if x==0 else u+b*(z-1)/x
+# ES is the integral of the extrapolated quantile over tail probability.
+es=u+b*(math.log(p/(1-q))+1) if x==0 else u+b/x*(z/(1-x)-1)
+return [v,es,es-v]</code></pre><p>参考计算共享相同输入和输出约定；采用本章给出的解析关系、直接计数、独立数值方法或恒等式进行校验。</p></section>
+<section><h2>完整计算接口</h2><p><a href="../cpp/distribution_funding.cpp" download>C++17完整源码</a>　<a href="distribution_funding.py" download>Python独立参考</a>　<a href="distribution-funding-cases.json" download>参数与边界样例</a>。</p><p>统一接口使用方法名及空格分隔的有限实数参数，输出逗号分隔的数值。全部输入绝对值不超过10^12，方法还具有各自的经济与数学定义域。所有研究输入为确定性合成数据，不代表真实行情、真实交易或实际证券。</p></section>
+<section><h2>理论来源</h2><p><a href="https://danpele.github.io/MFM/web/ch7.html">主要理论资料</a>　<a href="https://www.hec.usace.army.mil/confluence/sspdocs/sspum/2.3/distribution-fitting-analysis/distribution-fitting-and-parameter-estimation">补充资料</a>。公式为在本章明确假设下的推导；输入及程序为独立教学研究。</p></section>
+</main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

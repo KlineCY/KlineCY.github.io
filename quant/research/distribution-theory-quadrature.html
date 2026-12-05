@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>确定性求积的插值、正交性与收敛理论｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>确定性求积的插值、正交性与收敛理论</h1><p><a href="distribution-funding.html">分布风险与跨市场定价</a>　<a href="distribution-theory.html">理论课程总览</a>　<a href="distribution-integrated.html">综合研究</a></p></header>
+<section><h2>理论对象</h2><p>将金融积分视为带权线性泛函，区分局部多项式逼近、全局分割误差及正交节点精确性。用解析积分和独立误差阶检验数值模型。</p><p><a href="distribution-funding-quadrature.html">原生方法与双语言计算</a>　<a href="distribution-project-quadrature.html">研究参数与实验</a></p></section>
+<section id="unit-1"><h2>1．复合中点公式的误差来源</h2>
+<div class="equation">$$\int_{m-h/2}^{m+h/2}f(x)\,dx=hf(m)+\frac{h^3}{24}f''(m)+O(h^5)$$</div>
+<p>围绕区间中点Taylor展开，积分区间关于中点对称，奇次项消失；二阶项的积分为f''(m)h³/24。若f具有足够高阶导数，下一项为五阶。</p>
+<div class="equation">$$I-M_n=\frac{(b-a)h^2}{24}f''(\zeta),\qquad h=(b-a)/n$$</div>
+<p>将n个等宽区间的局部三阶误差累加为全局二阶误差。若二阶导数连续，通过积分平均值定理存在某个中间点zeta使全局误差具有所示形式。凸函数的中点近似不大于真实积分。</p>
+<p>对连续贴现因子exp(−rt)，二阶导数非负；网格加密时中点积分趋近真实值，但接近机器精度后舍入误差可能主导。</p>
+<p>相关计算：<a href="distribution-midpoint-exp.html">midpoint-exp</a>。</p></section>
+<section id="unit-2"><h2>2．Simpson的多项式矩匹配</h2>
+<div class="equation">$$\int_{-h}^h f(x)\,dx\approx \frac h3[f(-h)+4f(0)+f(h)]$$</div>
+<p>对称节点上的两端权重相同。令规则对常数和x²精确，解出两端权重h/3与中央4h/3；奇次多项式由于对称性自动精确，故精确到三次。</p>
+<div class="equation">$$I-S=-\frac{h^5}{90}f^{(4)}(\zeta)\quad\text{on one panel of width }2h$$</div>
+<p>对四阶项作Taylor余项或使用Peano核可得到单个宽度2h面板的误差；复合规则包含n/2个面板，因此总体四阶。f⁽⁴⁾连续时可得到经典的全局误差界。</p>
+<p>当被积函数含有折点，四阶可微条件不满足。例如期权到期支付函数在行权价处不可导，需要对积分域分段或使用适当的变换。</p>
+<p>相关计算：<a href="distribution-simpson-richardson.html">simpson-richardson</a>。</p></section>
+<section id="unit-3"><h2>3．Richardson外推与消去主误差</h2>
+<div class="equation">$$A(h)=I+c_ph^p+c_{p+2}h^{p+2}+O(h^{p+4})$$</div>
+<p>在对称复合公式具有偶次误差展开时，步长减半使主误差缩小至原来的2的负p次幂。线性组合的系数由常数项保持1、主误差项抵消两个方程决定。</p>
+<div class="equation">$$R(h)=\frac{2^pA(h/2)-A(h)}{2^p-1}=I+O(h^{p+2})$$</div>
+<p>p=4时给出Simpson外推。若函数只有有限光滑性，或误差展开的主系数发生抵消，观测误差比可能不同于理论比率。高阶外推还可能放大舍入误差。</p>
+<p>金融现金流积分宜在已知不连续支付时点切分区间，再在每段应用适当方法，避免使用全局高阶公式掩盖时点错误。</p>
+<p>相关计算：<a href="distribution-simpson-richardson.html">simpson-richardson</a>　<a href="distribution-midpoint-exp.html">midpoint-exp</a>。</p></section>
+<section id="unit-4"><h2>4．Gauss–Legendre正交节点的精确阶</h2>
+<div class="equation">$$P_3(x)=\frac12(5x^3-3x),\quad x_j\in\{-\sqrt{3/5},0,\sqrt{3/5}\}$$</div>
+<p>将任何五次及以下多项式除以三次Legendre多项式。由于P3与二次及以下多项式在[−1,1]上的无权积分正交，乘积项的积分为零；在三个零点上乘积项同样消失。</p>
+<div class="equation">$$f(x)=q(x)P_3(x)+r(x),\quad \deg f\le5,\ \deg q\le2,\ \deg r\le2$$</div>
+<p>剩余多项式次数不超过2，选择权重使零阶及二阶矩匹配，再利用对称性匹配一阶矩，即可保证求积对所有五次及以下多项式精确。区间变换x=m+hz引入Jacobian h。</p>
+<p>这种精确性来自节点与权函数相匹配。若改变权函数或在区间变换中遗漏Jacobian，即使节点正确也无法维持原精确阶。</p>
+<p>相关计算：<a href="distribution-legendre3.html">legendre3</a>。</p></section>
+<section id="unit-5"><h2>5．Gauss–Hermite与正态矩的归一化</h2>
+<div class="equation">$$E[Z^{2m}]=(2m-1)!!,\quad E[Z^{2m+1}]=0,\quad Z\sim N(0,1)$$</div>
+<p>标准正态密度的导数等于−z乘密度，通过分部积分得到偶数矩递推；奇数矩由对称性为零。三节点求积匹配二阶与四阶矩，中央权重由总质量为1决定。</p>
+<div class="equation">$$E[f(Z)]=\frac1{\sqrt\pi}\int_{-\infty}^{\infty}f(\sqrt2x)e^{-x^2}\,dx$$</div>
+<p>传统Hermite求积的权函数为exp(−x²)，并非标准正态密度。通过z=√2x变换，必须同时调整节点及归一化常数1/√π。课程采用直接对标准正态的归一化节点。</p>
+<p>随机利率与对数正态模型中的指数积分可作为数值参照。低阶节点可能遗漏尾部贡献，尤其在波动率较高时，精确匹配低阶矩不意味着指数期望精确。</p>
+<p>相关计算：<a href="distribution-hermite3.html">hermite3</a>。</p></section>
+<section id="unit-6"><h2>6．Chebyshev权函数与节点混叠</h2>
+<div class="equation">$$T_m(\cos\theta)=\cos(m\theta),\qquad \int_0^\pi\cos(m\theta)\,d\theta=0\ (m\ge1)$$</div>
+<p>变量替换将第一类Chebyshev权积分变成角度的均匀积分。余弦函数在该区间正交；离散节点为等分角度的中点。有限余弦级数的求和表明，在1至2n−1阶内离散和与积分同为零。</p>
+<div class="equation">$$\sum_{j=1}^n\cos\left(\frac{m(2j-1)\pi}{2n}\right)=0,\quad 1\le m\le2n-1$$</div>
+<p>任意次数不超过2n−1的多项式均可用相应Chebyshev多项式基表示，因此该求积规则对这些多项式精确。更高阶余弦项可能在有限节点上与低阶项混叠，产生非零误差。</p>
+<p>选择求积法应以积分的权函数、支持集和被积函数光滑性为依据。无权贴现积分使用普通区间规则；正态或端点奇异权积分使用相匹配的正交规则。</p>
+<p>相关计算：<a href="distribution-chebyshev.html">chebyshev</a>　<a href="distribution-coupon-integral.html">coupon-integral</a>。</p></section><section><h2>参考文献与资料</h2><p><a href="https://dlmf.nist.gov/3.5">理论资料1</a></p><p><a href="https://dlmf.nist.gov/">理论资料2</a></p><p>课程公式基于上述明确的定义和模型假设独立推导；数值研究为确定性合成实验。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

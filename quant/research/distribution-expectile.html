@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>损失分布的非对称最小二乘Expectile｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head>
+<body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>损失分布的非对称最小二乘Expectile</h1><p><a href="distribution-funding.html">分布风险与跨市场定价</a>　<a href="./">策略研究</a>　<a href="../cpp/">C++研究工具</a></p></header>
+<section><p><a href="distribution-funding-risk.html">分布型风险与随机占优</a>　<a href="distribution-project-risk.html">领域综合研究</a></p><h2>研究对象与定义域</h2><p>n、tau、n个损失。</p><p>2≤n≤500；0<tau<1。</p></section>
+<section><h2>数学关系</h2><div class="equation">$$e_\tau=\arg\min_e E[\tau(L-e)_+^2+(1-\tau)(e-L)_+^2],\quad \tau E[(L-e)_+]=(1-\tau)E[(e-L)_+]$$</div></section>
+<section><h2>推导与数值性质</h2><p>目标函数为严格凸分段二次函数，导数随e单调；在样本最小值到最大值之间二分可找到唯一根。Python遍历排序后的活跃区间，直接求每段加权均值。tau=1/2时为样本均值；损失约定下较高tau强调上尾。</p></section>
+<section><h2>金融应用与研究边界</h2><p>Expectile对尾部损失幅度敏感，但tau不是VaR置信水平。比较策略时应统一样本权重、损失定义及非对称水平。</p></section>
+<section><h2>计算接口与可复现实验</h2><p>方法名：<code>expectile</code>。输出顺序：Expectile、加权一阶条件残差、非对称平方损失。</p><p>示例输入：<code>6 0.05 -5 -2 0 1 2 10</code>。以下每组输入均由两套独立实现进行逐字段对照，包含非退化情景及适用的极端或极限情景。</p>
+<table><thead><tr><th>情景</th><th>完整输入</th></tr></thead><tbody><tr><td>1</td><td><code>6 0.05 -5 -2 0 1 2 10</code></td></tr>
+<tr><td>2</td><td><code>6 0.2 -5 -2 0 1 2 10</code></td></tr>
+<tr><td>3</td><td><code>6 0.5 -5 -2 0 1 2 10</code></td></tr>
+<tr><td>4</td><td><code>6 0.7 -5 -2 0 1 2 10</code></td></tr>
+<tr><td>5</td><td><code>6 0.9 -5 -2 0 1 2 10</code></td></tr>
+<tr><td>6</td><td><code>6 0.99 -5 -2 0 1 2 10</code></td></tr>
+<tr><td>7</td><td><code>3 0.9 4 4 4</code></td></tr></tbody></table></section>
+<section><h2>C++17核心计算</h2><pre><code>int n=integer(a[0],2,500);check(a.size()==2u+n&amp;&amp;a[1]&gt;0&amp;&amp;a[1]&lt;1);double t=a[1];V x(a.begin()+2,a.end());auto f=[&amp;](double e){double v=0;for(double z:x)v+=z&gt;=e?t*(z-e):(1-t)*(z-e);return v/n;};double l=*std::min_element(x.begin(),x.end()),h=*std::max_element(x.begin(),x.end());for(int i=0;i&lt;100;i++){double m=(l+h)/2;if(f(m)&gt;0)l=m;else h=m;}double e=(l+h)/2,q=0;for(double z:x)q+=(z&gt;=e?t:1-t)*sq(z-e);return {e,f(e),q/n};</code></pre><p>公共解析、定义域检验、输出和数学辅助函数在完整源码内。</p></section>
+<section><h2>Python参考计算</h2><pre><code>n=integer(a[0],2,500);need(len(a)==2+n and 0&lt;a[1]&lt;1);t=a[1];x=sorted(a[2:])
+for k in range(n+1):
+ den=(1-t)*k+t*(n-k)
+ e=((1-t)*sum(x[:k])+t*sum(x[k:]))/den
+ if (k==0 or e&gt;=x[k-1]-1e-12) and (k==n or e&lt;=x[k]+1e-12): break
+return [e,sum((t if v&gt;=e else 1-t)*(v-e) for v in x)/n,sum((t if v&gt;=e else 1-t)*(v-e)**2 for v in x)/n]</code></pre><p>参考计算共享相同输入和输出约定；采用本章给出的解析关系、直接计数、独立数值方法或恒等式进行校验。</p></section>
+<section><h2>完整计算接口</h2><p><a href="../cpp/distribution_funding.cpp" download>C++17完整源码</a>　<a href="distribution_funding.py" download>Python独立参考</a>　<a href="distribution-funding-cases.json" download>参数与边界样例</a>。</p><p>统一接口使用方法名及空格分隔的有限实数参数，输出逗号分隔的数值。全部输入绝对值不超过10^12，方法还具有各自的经济与数学定义域。所有研究输入为确定性合成数据，不代表真实行情、真实交易或实际证券。</p></section>
+<section><h2>理论来源</h2><p><a href="https://www.casact.org/abstract/spectral-measures-risk-coherent-representation-subjective-risk-aversion">主要理论资料</a>　<a href="https://ideas.repec.org/a/spr/metcap/v20y2018i3d10.1007_s11009-016-9527-2.html">补充资料</a>。公式为在本章明确假设下的推导；输入及程序为独立教学研究。</p></section>
+</main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

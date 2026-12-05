@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>超额利差与准备金吸收损失的单期瀑布｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head>
+<body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>超额利差与准备金吸收损失的单期瀑布</h1><p><a href="distribution-funding.html">分布风险与跨市场定价</a>　<a href="./">策略研究</a>　<a href="../cpp/">C++研究工具</a></p></header>
+<section><p><a href="distribution-funding-structured.html">结构化信贷现金流与契约约束</a>　<a href="distribution-project-structured.html">领域综合研究</a></p><h2>研究对象与定义域</h2><p>期初准备金R、当期可用超额利差E、资产损失L、准备金目标K。</p><p>R,E,L,K≥0；期初R≤K。</p></section>
+<section><h2>数学关系</h2><div class="equation">$$a=\min(E,L),\quad b=\min(R,L-a),\quad \ell=L-a-b,\quad d=\min(E-a,K-R+b),\quad R'=R-b+d$$</div></section>
+<section><h2>推导与数值性质</h2><p>明确本教学契约：先用本期超额利差吸收损失，再提取准备金；若利差仍有剩余，存入准备金直至目标，多余部分可分配。损失恒等式L=a+b+未覆盖损失；利差恒等式E=a+d+分配额；准备金单独保持存量守恒。</p></section>
+<section><h2>金融应用与研究边界</h2><p>用于解释信用增强如何缓冲损失，不等同于任一真实证券的支付顺序；真实准备金目标、触发器、先后顺序及损失回收须以发行文件为准。</p></section>
+<section><h2>计算接口与可复现实验</h2><p>方法名：<code>reserve-waterfall</code>。输出顺序：当期利差吸收、准备金提取、未覆盖损失、新存入准备金、期末准备金、剩余可分配利差。</p><p>示例输入：<code>4 0 0 8</code>。以下每组输入均由两套独立实现进行逐字段对照，包含非退化情景及适用的极端或极限情景。</p>
+<table><thead><tr><th>情景</th><th>完整输入</th></tr></thead><tbody><tr><td>1</td><td><code>4 0 0 8</code></td></tr>
+<tr><td>2</td><td><code>4 5 0 8</code></td></tr>
+<tr><td>3</td><td><code>4 10 0 8</code></td></tr>
+<tr><td>4</td><td><code>4 0 2 8</code></td></tr>
+<tr><td>5</td><td><code>4 5 2 8</code></td></tr>
+<tr><td>6</td><td><code>4 10 2 8</code></td></tr>
+<tr><td>7</td><td><code>4 0 5 8</code></td></tr>
+<tr><td>8</td><td><code>4 5 5 8</code></td></tr>
+<tr><td>9</td><td><code>4 10 5 8</code></td></tr>
+<tr><td>10</td><td><code>4 0 10 8</code></td></tr>
+<tr><td>11</td><td><code>4 5 10 8</code></td></tr>
+<tr><td>12</td><td><code>4 10 10 8</code></td></tr>
+<tr><td>13</td><td><code>4 0 20 8</code></td></tr>
+<tr><td>14</td><td><code>4 5 20 8</code></td></tr>
+<tr><td>15</td><td><code>4 10 20 8</code></td></tr>
+<tr><td>16</td><td><code>4 0 40 8</code></td></tr>
+<tr><td>17</td><td><code>4 5 40 8</code></td></tr>
+<tr><td>18</td><td><code>4 10 40 8</code></td></tr></tbody></table></section>
+<section><h2>C++17核心计算</h2><pre><code>check(a.size()==4&amp;&amp;*std::min_element(a.begin(),a.end())&gt;=0&amp;&amp;a[0]&lt;=a[3]);double r=a[0],e=a[1],l=a[2],k=a[3],x=std::min(e,l),y=std::min(r,l-x),z=l-x-y,d=std::min(e-x,k-r+y);return {x,y,z,d,r-y+d,e-x-d};</code></pre><p>公共解析、定义域检验、输出和数学辅助函数在完整源码内。</p></section>
+<section><h2>Python参考计算</h2><pre><code>need(len(a)==4 and min(a)&gt;=0 and a[0]&lt;=a[3]);r,e,l,k=a
+x=l-max(l-e,0);un=max(l-e-r,0);y=l-x-un
+end=min(k,max(r-max(l-e,0),0)+max(e-l,0))
+dep=end-(r-y)
+return [x,y,un,dep,end,e-x-dep]</code></pre><p>参考计算共享相同输入和输出约定；采用本章给出的解析关系、直接计数、独立数值方法或恒等式进行校验。</p></section>
+<section><h2>完整计算接口</h2><p><a href="../cpp/distribution_funding.cpp" download>C++17完整源码</a>　<a href="distribution_funding.py" download>Python独立参考</a>　<a href="distribution-funding-cases.json" download>参数与边界样例</a>。</p><p>统一接口使用方法名及空格分隔的有限实数参数，输出逗号分隔的数值。全部输入绝对值不超过10^12，方法还具有各自的经济与数学定义域。所有研究输入为确定性合成数据，不代表真实行情、真实交易或实际证券。</p></section>
+<section><h2>理论来源</h2><p><a href="https://www.consumerfinance.gov/ask-cfpb/what-are-rate-caps-with-an-adjustable-rate-mortgage-arm-and-how-do-they-work-en-1951/">主要理论资料</a>　<a href="https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/asset-securitization-guideline-2018">补充资料</a>。公式为在本章明确假设下的推导；输入及程序为独立教学研究。</p></section>
+</main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

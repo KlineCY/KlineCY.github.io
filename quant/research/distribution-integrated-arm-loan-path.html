@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ARM利率上限路径与逐期重设月供账本｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>ARM利率上限路径与逐期重设月供账本</h1><p><a href="distribution-funding.html">分布风险与跨市场定价</a>　<a href="distribution-integrated.html">跨模型综合实验</a>　<a href="./">策略研究</a></p></header>
+<section><h2>研究问题</h2><p>先用利率约束计算重设路径，再逐月以剩余期限与本金重算完全摊还月供。每次支付包含余额利息和本金，累计月供等于累计本金加累计利息。C++调用单期重设计算；Python以每月剩余年金公式独立更新。</p><p>关联方法：<a href="distribution-arm-caps.html">arm-caps</a>　<a href="distribution-arm-recast.html">arm-recast</a>。</p></section><section><h2>数学推导与可检验恒等式</h2><div class="equation">$$A_t=B_{t-1}a(r_t/12,N-t+1),\quad B_t=B_{t-1}(1+r_t/12)-A_t,\quad \sum_{j=1}^tA_j=B_0-B_t+\sum_{j=1}^t I_j$$</div><p>本实验设定月度重设只是教学契约；真实ARM重设周期、指数滞后、支付上限及贷款合同条款可能不同。风险评价可关注月供最大值而不仅是最终利率。</p></section>
+<section><h2>参数输入与独立输出</h2><p>本金B、剩余月数n、随后ARM参数（初始率、首次cap、后续cap、终身cap、floor、margin、重设指数序列）。每月重设，序列长度≤n。</p><p>期末贷款余额、累计本金、累计利息、累计月供、首末重设率、最大月供。</p><p>共12组确定性合成研究情景。<a href="distribution-integrated-arm-loan-path.csv" download>下载完整输入数据</a>。每个场景保留输入向量和有序输出字段。</p><table><thead><tr><th>案例</th><th>输入参数</th></tr></thead><tbody><tr><td>1</td><td><code>100000 12 0.04 0 0.01 0.05 0.01 0.02 0.08 0.1 0.01 -0.02 0.07</code></td></tr>
+<tr><td>2</td><td><code>100000 60 0.04 0 0.01 0.05 0.01 0.02 0.08 0.1 0.01 -0.02 0.07</code></td></tr>
+<tr><td>3</td><td><code>100000 360 0.04 0 0.01 0.05 0.01 0.02 0.08 0.1 0.01 -0.02 0.07</code></td></tr>
+<tr><td>4</td><td><code>100000 12 0.04 0.01 0.01 0.05 0.01 0.02 0.08 0.1 0.01 -0.02 0.07</code></td></tr>
+<tr><td>5</td><td><code>100000 60 0.04 0.01 0.01 0.05 0.01 0.02 0.08 0.1 0.01 -0.02 0.07</code></td></tr>
+<tr><td>6</td><td><code>100000 360 0.04 0.01 0.01 0.05 0.01 0.02 0.08 0.1 0.01 -0.02 0.07</code></td></tr>
+<tr><td>7</td><td><code>100000 12 0.04 0.02 0.01 0.05 0.01 0.02 0.08 0.1 0.01 -0.02 0.07</code></td></tr>
+<tr><td>8</td><td><code>100000 60 0.04 0.02 0.01 0.05 0.01 0.02 0.08 0.1 0.01 -0.02 0.07</code></td></tr>
+<tr><td>9</td><td><code>100000 360 0.04 0.02 0.01 0.05 0.01 0.02 0.08 0.1 0.01 -0.02 0.07</code></td></tr>
+<tr><td>10</td><td><code>100000 12 0.04 0.05 0.01 0.05 0.01 0.02 0.08 0.1 0.01 -0.02 0.07</code></td></tr>
+<tr><td>11</td><td><code>100000 60 0.04 0.05 0.01 0.05 0.01 0.02 0.08 0.1 0.01 -0.02 0.07</code></td></tr>
+<tr><td>12</td><td><code>100000 360 0.04 0.05 0.01 0.05 0.01 0.02 0.08 0.1 0.01 -0.02 0.07</code></td></tr></tbody></table></section>
+<section><h2>完整数值结果</h2><p><a href="distribution-integrated-arm-loan-path-results.csv" download>下载完整双精度结果CSV</a>。下表按上述输出字段顺序展示所有情景，每行与输入表的案例编号对应。显示值保留约九位有效数字；CSV保留十七位有效数字。</p><table><thead><tr><th>案例</th><th>完整输出向量</th></tr></thead><tbody><tr><td>1</td><td><code>58817.9436，41182.0564，1406.92941，42588.9858，0.04，0.04，8557.24623</code></td></tr>
+<tr><td>2</td><td><code>92407.2372，7592.76281，1618.9618，9211.72461，0.04，0.04，1886.3982</code></td></tr>
+<tr><td>3</td><td><code>99271.126，728.873954，1662.21661，2391.09056，0.04，0.04，536.693023</code></td></tr>
+<tr><td>4</td><td><code>58938.6868，41061.3132，1756.48246，42817.7957，0.05，0.05，8603.13651</code></td></tr>
+<tr><td>5</td><td><code>92585.4489，7414.5511，2024.54467，9439.09577，0.05，0.05，1932.55098</code></td></tr>
+<tr><td>6</td><td><code>99390.8056，609.194435，2078.64796，2687.84239，0.05，0.05，599.426868</code></td></tr>
+<tr><td>7</td><td><code>59059.2556，40940.7444，2106.54606，43047.2905，0.06，0.06，8649.16371</code></td></tr>
+<tr><td>8</td><td><code>92760.8142，7239.18581，2430.70771，9669.89352，0.06，0.06，1979.387</code></td></tr>
+<tr><td>9</td><td><code>99494.1369，505.863081，2495.31053，3001.17361，0.06，0.06，665.18543</code></td></tr>
+<tr><td>10</td><td><code>59323.7413，40676.2587，2892.3924，43568.6511，0.09，0.08，8745.14768</code></td></tr>
+<tr><td>11</td><td><code>93136.1644，6863.83563，3328.96363，10192.7993，0.09，0.08，2075.83552</code></td></tr>
+<tr><td>12</td><td><code>99669.9503，330.049747，3412.74865，3742.7984，0.09，0.08，804.622617</code></td></tr></tbody></table></section>
+<section><h2>C++17计算链</h2><pre><code>check(a.size()&gt;=9&amp;&amp;a[0]&gt;0);int n=integer(a[1],1,600);V x(a.begin()+2,a.end());auto rates=compute(&quot;arm-caps&quot;,x);check(rates.size()&lt;=static_cast&lt;size_t&gt;(n));double b=a[0],p=0,i=0,A=0,m=0;for(size_t j=0;j&lt;rates.size();j++){auto z=compute(&quot;arm-recast&quot;,{b,double(n)-double(j),rates[j],1});b=z[1];p+=z[2];i+=z[3];A+=z[0];m=std::max(m,z[0]);}return {b,p,i,A,rates.front(),rates.back(),m};</code></pre></section>
+<section><h2>Python独立参照</h2><pre><code>need(len(a)&gt;=9 and a[0]&gt;0);n=integer(a[1],1,600);r=compute(&quot;arm-caps&quot;,a[2:]);need(len(r)&lt;=n)
+b=a[0];payments=[];interest=[]
+for j,y in enumerate(r):
+ q=y/12;left=n-j
+ A=b/left if q==0 else b*q/(1-(1+q)**(-left))
+ payments.append(A);interest.append(b*q);b=b+interest[-1]-A
+return [max(0,b),a[0]-b,sum(interest),sum(payments),r[0],r[-1],max(payments)]</code></pre></section>
+<section><h2>研究解释</h2><p>本实验设定月度重设只是教学契约；真实ARM重设周期、指数滞后、支付上限及贷款合同条款可能不同。风险评价可关注月供最大值而不仅是最终利率。</p><p><a href="https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/asset-securitization-guideline-2018">相关理论来源</a>。模型结果由指定的合成情景和契约产生。</p></section><section><h2>双语言实验源码</h2><p><a href="../cpp/distribution_funding_experiments.cpp" download>C++17实验入口</a>　<a href="../cpp/distribution_funding.cpp" download>基础计算实现</a>　<a href="distribution_integrated.py" download>Python独立实验</a>　<a href="distribution_funding.py" download>基础参考实现</a>。</p><p>C++17实验入口链接基础计算源文件，使用DISTRIBUTION_FUNDING_LIBRARY宏关闭基础入口，两个文件编译为一个可执行程序。Python实验读取参数CSV并完整保存每行参数与输出。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

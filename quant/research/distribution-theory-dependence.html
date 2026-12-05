@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>秩统计、Copula与联合尾部的数学理论｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>秩统计、Copula与联合尾部的数学理论</h1><p><a href="distribution-funding.html">分布风险与跨市场定价</a>　<a href="distribution-theory.html">理论课程总览</a>　<a href="distribution-integrated.html">综合研究</a></p></header>
+<section><h2>理论对象</h2><p>从可测事件与边际排序出发，严格建立有限样本统计量与连续总体Copula之间的区别。依赖结构是联合分布的属性，不是单个相关系数能够完整表达的对象。</p><p><a href="distribution-funding-dependence.html">原生方法与双语言计算</a>　<a href="distribution-project-dependence.html">研究参数与实验</a></p></section>
+<section id="unit-1"><h2>1．概率积分变换与边际不变性</h2>
+<div class="equation">$$U=F_X(X),\quad V=F_Y(Y),\quad \Pr(U\le u)=u$$</div>
+<p>当边际分布连续且使用广义逆CDF时，概率积分变换产生均匀边际；联合CDF在变换坐标中保留依赖关系。若严格递增函数g改变边际，新的CDF在g(X)处取值与原CDF在X处相同，所以Copula保持不变。</p>
+<div class="equation">$$H(x,y)=C(F_X(x),F_Y(y)),\quad C(u,v)=H(F_X^{-1}(u),F_Y^{-1}(v))$$</div>
+<p>存在离散质量时，F_X(X)并不均匀。例如X只取有限个值，则变换仍为有限支持。此时Copula只在边际CDF值域的网格上由联合CDF唯一确定，连续延拓需要额外约定。</p>
+<p>金融收益可能由于报价精度或零成交出现并列值。经验伪观测是排序近似，不能把离散边际严格均匀化视为已实现。</p>
+<p>相关计算：<a href="distribution-empirical-copula.html">empirical-copula</a>　<a href="distribution-spearman-ties.html">spearman-ties</a>。</p></section>
+<section id="unit-2"><h2>2．平均秩的守恒与平方离差</h2>
+<div class="equation">$$\sum_iR_i=\frac{n(n+1)}2,\quad \bar R=\frac{n+1}2$$</div>
+<p>对一个由t个连续整数秩组成的并列组，以组均值替换每个整数，组内秩和保持不变。平方离差分解为组间离差和组内离差，因此每个并列组减少的总平方离差就是其原始组内平方离差。</p>
+<div class="equation">$$\sum_i(R_i-\bar R)^2=\frac{n(n^2-1)}{12}-\frac1{12}\sum_g(t_g^3-t_g)$$</div>
+<p>连续整数1至t的平方离差为t(t²−1)/12；将所有并列组的修正项求和，即得到秩方差的精确修正。若没有并列，两列具有相同秩平方离差，才可将Spearman相关直接化为秩差平方和。</p>
+<p>如果两个边际的并列结构不同，未经修正的秩差平方和不等于平均秩的Pearson相关。完整计算应使用两列各自的秩方差。</p>
+<p>相关计算：<a href="distribution-spearman-ties.html">spearman-ties</a>。</p></section>
+<section id="unit-3"><h2>3．Kendall系数的向量几何</h2>
+<div class="equation">$$a_{ij}=\operatorname{sgn}(x_i-x_j),\quad b_{ij}=\operatorname{sgn}(y_i-y_j),\quad i&lt;j$$</div>
+<p>将所有无序样本对排列为两个符号向量。内积中的同号项为1，异号项为−1，任一并列项为0，因此内积等于一致对减逆序对。两边向量的平方范数等于各自不并列的样本对数。</p>
+<div class="equation">$$\tau_b=\frac{\langle a,b\rangle}{\|a\|\|b\|},\quad |\tau_b|\le1$$</div>
+<p>柯西不等式直接证明系数落在闭区间[−1,1]。等号成立要求非零符号向量成比例；由于非零元素绝对值为1，完全一致或完全反向的排序包括相同的并列位置。</p>
+<p>该几何证明也说明所有样本对不是相互独立的原始观测。估计方差与置信区间必须根据U统计量或适当的时间序列重采样处理。</p>
+<p>相关计算：<a href="distribution-kendall-b.html">kendall-b</a>。</p></section>
+<section id="unit-4"><h2>4．矩形事件、Fréchet界与2-增性</h2>
+<div class="equation">$$\Pr(A\cap B)=\Pr(A)+\Pr(B)-\Pr(A\cup B)$$</div>
+<p>并集概率至多为1，交集概率至多为两个单事件中较小的一个，由此得到Fréchet界。对CDF作矩形差分，四项恰好等于矩形(u1,u2]×(v1,v2]内的概率，因此非负。</p>
+<div class="equation">$$\Delta C=C(u_2,v_2)-C(u_1,v_2)-C(u_2,v_1)+C(u_1,v_1)\ge0$$</div>
+<p>单独满足逐坐标单调性并不足以保证二元CDF有效；矩形差分的非负性是联合概率模型的重要约束。经验CDF由非负点质量构造，自动满足该约束。</p>
+<p>校验联合损失场景生成器时，应在多个矩形上检验概率，而不仅检查对角线或单一阈值。</p>
+<p>相关计算：<a href="distribution-empirical-copula.html">empirical-copula</a>　<a href="distribution-tail-overlap.html">tail-overlap</a>。</p></section>
+<section id="unit-5"><h2>5．上下尾依赖的极限与Clayton对角线</h2>
+<div class="equation">$$\lambda_L=\lim_{u\downarrow0}\frac{C(u,u)}u,\quad \lambda_U=\lim_{u\uparrow1}\frac{1-2u+C(u,u)}{1-u}$$</div>
+<p>连续均匀边际下，给定U不超过u时V也不超过u的概率为对角CDF除以u。上尾交集由补集容斥得到。Clayton对角线提取u的幂后可直接取下尾极限；上尾分子与分母同时趋零，使用对角线导数及洛必达法则得到零。</p>
+<div class="equation">$$\frac{C_\theta(u,u)}u=(2-u^\theta)^{-1/\theta},\quad C_\theta'(1,1)\big|_{\rm diagonal}=2$$</div>
+<p>theta>0时Clayton具有非零下尾依赖，而上尾极限为0。有限u上的共同超越不等于极限，尤其theta较小时两者的尺度差异需要明确。</p>
+<p>实际研究需比较经验尾部频率、参数族和样本外概率评分。有限阈值上拟合良好并不能自动识别渐近尾部。</p>
+<p>相关计算：<a href="distribution-clayton.html">clayton</a>　<a href="distribution-tail-overlap.html">tail-overlap</a>。</p></section>
+<section id="unit-6"><h2>6．条件CDF、反演和联合模拟</h2>
+<div class="equation">$$\frac{\partial C(u,v)}{\partial u}=\Pr(V\le v\mid U=u),\quad c(u,v)=\partial_{uv}^2 C(u,v)$$</div>
+<p>当Copula具有连续密度时，对固定v的联合CDF关于u求导，得到该点条件CDF的一个版本，因为U的边际密度为1。再对v求导得到联合密度。</p>
+<div class="equation">$$C_u(u,v)=p\quad\Longrightarrow\quad C(u,v)=u p^{1/(1+\theta)}$$</div>
+<p>若条件CDF严格递增，可以将独立均匀变量p通过条件逆CDF映射为V，所得(U,V)具有目标Copula。对Clayton族，将条件CDF重写为C/u的1+theta次幂即可得到闭式反演。</p>
+<p>模拟后必须重新映射到指定边际分布。边际尾部外推与依赖结构是两个不同的估计环节，风险评估应分别检查。</p>
+<p>相关计算：<a href="distribution-clayton.html">clayton</a>　<a href="distribution-clayton-inverse.html">clayton-inverse</a>。</p></section><section><h2>参考文献与资料</h2><p><a href="https://itl.nist.gov/div898/software/dataplot/refman1/auxillar/rankcorr.htm">理论资料1</a></p><p><a href="https://www.statsmodels.org/dev/_modules/statsmodels/distributions/copula/archimedean.html">理论资料2</a></p><p>课程公式基于上述明确的定义和模型假设独立推导；数值研究为确定性合成实验。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

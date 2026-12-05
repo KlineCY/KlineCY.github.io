@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>含资金买卖利率与价差的远期无套利带｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head>
+<body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>含资金买卖利率与价差的远期无套利带</h1><p><a href="distribution-funding.html">分布风险与跨市场定价</a>　<a href="./">策略研究</a>　<a href="../cpp/">C++研究工具</a></p></header>
+<section><p><a href="distribution-funding-fx.html">外汇报价、跨币种融资与对冲</a>　<a href="distribution-project-fx.html">领域综合研究</a></p><h2>研究对象与定义域</h2><p>即期买价Sb、卖价Sa、本币存款/借款年率dl/db、外币存款/借款年率fl/fb、期限T、远期买价Fb、卖价Fa。</p><p>买价≤卖价、存款利率≤借款利率；累计因子均正；T>0。</p></section>
+<section><h2>数学关系</h2><div class="equation">$$F_{\rm low}=S_b\frac{1+d_lT}{1+f_bT},\quad F_{\rm high}=S_a\frac{1+d_bT}{1+f_lT},\quad \Pi_1=\frac{F_b(1+f_lT)}{S_a}-(1+d_bT),\quad \Pi_2=(1+d_lT)-\frac{F_a(1+f_bT)}{S_b}$$</div></section>
+<section><h2>推导与数值性质</h2><p>第一条路径借本币1，按即期卖价买外币并存款，用远期买价卖出外币。第二条路径借入足以按即期买价得到1本币的外币，存入本币并远期买回外币偿债。两条净额均不为正等价于Fb不高于上界、Fa不低于下界。</p></section>
+<section><h2>金融应用与研究边界</h2><p>在给定融资额度与成交报价的理想化单期条件下检查资金路径；真实的资产负债表、信用额度与成交规模可能限制套利。</p></section>
+<section><h2>计算接口与可复现实验</h2><p>方法名：<code>cip-bounds</code>。输出顺序：远期买卖不交叉下界/上界、两条路径的单位本币期末净额。</p><p>示例输入：<code>0.999 1.001 0.03 0.05 0.01 0.025 0.25 0.95 0.952</code>。以下每组输入均由两套独立实现进行逐字段对照，包含非退化情景及适用的极端或极限情景。</p>
+<table><thead><tr><th>情景</th><th>完整输入</th></tr></thead><tbody><tr><td>1</td><td><code>0.999 1.001 0.03 0.05 0.01 0.025 0.25 0.95 0.952</code></td></tr>
+<tr><td>2</td><td><code>0.999 1.001 0.03 0.05 0.01 0.025 1 0.95 0.952</code></td></tr>
+<tr><td>3</td><td><code>0.999 1.001 0.03 0.05 0.01 0.025 0.25 0.98 0.982</code></td></tr>
+<tr><td>4</td><td><code>0.999 1.001 0.03 0.05 0.01 0.025 1 0.98 0.982</code></td></tr>
+<tr><td>5</td><td><code>0.999 1.001 0.03 0.05 0.01 0.025 0.25 1 1.002</code></td></tr>
+<tr><td>6</td><td><code>0.999 1.001 0.03 0.05 0.01 0.025 1 1 1.002</code></td></tr>
+<tr><td>7</td><td><code>0.999 1.001 0.03 0.05 0.01 0.025 0.25 1.02 1.022</code></td></tr>
+<tr><td>8</td><td><code>0.999 1.001 0.03 0.05 0.01 0.025 1 1.02 1.022</code></td></tr>
+<tr><td>9</td><td><code>0.999 1.001 0.03 0.05 0.01 0.025 0.25 1.05 1.052</code></td></tr>
+<tr><td>10</td><td><code>0.999 1.001 0.03 0.05 0.01 0.025 1 1.05 1.052</code></td></tr>
+<tr><td>11</td><td><code>0.999 1.001 0.03 0.05 0.01 0.025 0.25 1.1 1.102</code></td></tr>
+<tr><td>12</td><td><code>0.999 1.001 0.03 0.05 0.01 0.025 1 1.1 1.102</code></td></tr></tbody></table></section>
+<section><h2>C++17核心计算</h2><pre><code>check(a.size()==9);double sb=a[0],sa=a[1],t=a[6],fb=a[7],fa=a[8];check(sb&gt;0&amp;&amp;sb&lt;=sa&amp;&amp;fb&gt;0&amp;&amp;fb&lt;=fa&amp;&amp;a[2]&lt;=a[3]&amp;&amp;a[4]&lt;=a[5]&amp;&amp;t&gt;0);double dl=1+a[2]*t,db=1+a[3]*t,fl=1+a[4]*t,fbr=1+a[5]*t;check(dl&gt;0&amp;&amp;db&gt;0&amp;&amp;fl&gt;0&amp;&amp;fbr&gt;0);return {sb*dl/fbr,sa*db/fl,fb*fl/sa-db,dl-fa*fbr/sb};</code></pre><p>公共解析、定义域检验、输出和数学辅助函数在完整源码内。</p></section>
+<section><h2>Python参考计算</h2><pre><code>need(len(a)==9);sb,sa,dl,db,fl,fr,t,fb,fa=a
+need(0&lt;sb&lt;=sa and 0&lt;fb&lt;=fa and dl&lt;=db and fl&lt;=fr and t&gt;0 and min(1+dl*t,1+db*t,1+fl*t,1+fr*t)&gt;0)
+l=sb*(1+dl*t)/(1+fr*t);h=sa*(1+db*t)/(1+fl*t)
+return [l,h,(fb-h)*(1+fl*t)/sa,(l-fa)*(1+fr*t)/sb]</code></pre><p>参考计算共享相同输入和输出约定；采用本章给出的解析关系、直接计数、独立数值方法或恒等式进行校验。</p></section>
+<section><h2>完整计算接口</h2><p><a href="../cpp/distribution_funding.cpp" download>C++17完整源码</a>　<a href="distribution_funding.py" download>Python独立参考</a>　<a href="distribution-funding-cases.json" download>参数与边界样例</a>。</p><p>统一接口使用方法名及空格分隔的有限实数参数，输出逗号分隔的数值。全部输入绝对值不超过10^12，方法还具有各自的经济与数学定义域。所有研究输入为确定性合成数据，不代表真实行情、真实交易或实际证券。</p></section>
+<section><h2>理论来源</h2><p><a href="https://www.bis.org/publications/qr-201609/covered-interest-parity-lost-understanding-cross-currency-basis">主要理论资料</a>　<a href="https://www.bis.org/publications/basic-mechanics-fx-swaps-and-cross-currency-basis-swaps">补充资料</a>。公式为在本章明确假设下的推导；输入及程序为独立教学研究。</p></section>
+</main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

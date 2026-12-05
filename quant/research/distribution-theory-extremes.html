@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>正则变动、阈值极限与极端风险外推｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>正则变动、阈值极限与极端风险外推</h1><p><a href="distribution-funding.html">分布风险与跨市场定价</a>　<a href="distribution-theory.html">理论课程总览</a>　<a href="distribution-integrated.html">综合研究</a></p></header>
+<section><h2>理论对象</h2><p>由Pareto重尾、条件超额、广义Pareto的支持集和矩条件进入VaR与ES。重点区分极值渐近定理、在给定模型下精确恒等式，以及有限样本估计误差。</p><p><a href="distribution-funding-extremes.html">原生方法与双语言计算</a>　<a href="distribution-project-extremes.html">研究参数与实验</a></p></section>
+<section id="unit-1"><h2>1．正则变动与尾指数</h2>
+<div class="equation">$$\bar F(x)=x^{-1/\xi}\ell(x),\quad \lim_{x\to\infty}\frac{\ell(tx)}{\ell(x)}=1,\quad \xi&gt;0$$</div>
+<p>正则变动将尾部写成幂函数与缓慢变化函数的乘积。条件尾概率等于两个生存函数之比；将分子和分母代入即可消去共同尺度，缓慢变化函数之比趋近1，得到Pareto型相对超额分布。</p>
+<div class="equation">$$\lim_{u\to\infty}\Pr(L/u&gt;z\mid L&gt;u)=z^{-1/\xi},\quad z\ge1$$</div>
+<p>这一推导针对正尾指数。有限端点分布的尾部相对比例不满足同样的无界Pareto极限；指数衰减也不能使用正形状参数的Pareto近似直接替代。</p>
+<p>金融损失必须按正方向定义。使用收益左尾时先转换为损失再估计，且尾部假设要由相应资产和频率的观测支持。</p>
+<p>相关计算：<a href="distribution-hill.html">hill</a>　<a href="distribution-gpd-quantile.html">gpd-quantile</a>。</p></section>
+<section id="unit-2"><h2>2．Hill估计的指数似然来源</h2>
+<div class="equation">$$Y=\log(L/u)\mid L&gt;u,\quad \Pr(Y&gt;y)=e^{-y/\xi}$$</div>
+<p>对精确Pareto分布，将相对超额取对数得到均值为xi的指数变量。固定阈值与独立超额的对数似然如上，一阶条件给出平均对数比，二阶导数在驻点为−k/xi²。</p>
+<div class="equation">$$\ell(\xi)=-k\log\xi-\frac1\xi\sum_jY_j,\quad \partial_\xi\ell=-k/\xi+\sum_jY_j/\xi^2$$</div>
+<p>以第k+1大顺序统计量作为随机阈值时，Hill统计量具有相同的样本计算形式，但渐近性质还依赖尾部正则变动、k趋向无穷且k/n趋向0等条件。</p>
+<p>选择k过小会导致少数极端值主导估计；选择k过大可能混入非尾部分布。参数网格研究的价值是展示敏感性，而不是保证存在唯一正确k。</p>
+<p>相关计算：<a href="distribution-hill.html">hill</a>。</p></section>
+<section id="unit-3"><h2>3．平均超额函数的积分表达</h2>
+<div class="equation">$$e(u)=\frac{E[(L-u)_+]}{\Pr(L&gt;u)}=\frac{\int_u^\infty\bar F(z)\,dz}{\bar F(u)}$$</div>
+<p>对于存在有限正尾一阶矩的损失分布，正部期望可由生存函数积分得到。除以非零超阈概率就是条件平均超额。该函数同时受尾部概率衰减速度和超越损失幅度影响。</p>
+<div class="equation">$$e(u+h)=\frac{\beta+\xi h}{1-\xi}\quad\text{under a GPD excess model at }u$$</div>
+<p>在GPD模型中，阈值提高h后条件尺度变为beta+xi h，而形状不变。只要xi<1，新条件分布的均值存在，因而平均超额随h线性变化。xi大于等于1时理论均值发散。</p>
+<p>经验曲线在高阈值可能只剩少量样本，波动较大。序列依赖和波动聚集会进一步降低有效尾部样本数。</p>
+<p>相关计算：<a href="distribution-mean-excess.html">mean-excess</a>　<a href="distribution-stop-loss.html">stop-loss</a>。</p></section>
+<section id="unit-4"><h2>4．广义Pareto支持集与指数极限</h2>
+<div class="equation">$$\log\bar F(z)=-\xi^{-1}\log(1+\xi z/\beta),\quad 1+\xi z/\beta&gt;0$$</div>
+<p>GPD的形状参数控制支持集及尾部类型：正xi具有无界幂尾，零xi为指数尾，负xi具有有限右端点−beta/xi。beta必须为正，超额z非负且在支持集内。</p>
+<div class="equation">$$\lim_{\xi\to0}\log\bar F(z)=-z/\beta$$</div>
+<p>对log(1+x)在x趋零时展开，得到指数模型的连续极限。直接用幂函数相减可能损失有效数字；对数生存函数与expm1构造的分位数能改善小xi时的数值稳定性。</p>
+<p>不能把计算时支持集外的损失简单截断成合法输入。若拟合出现观测值超出模型端点，说明参数组合与样本不相容。</p>
+<p>相关计算：<a href="distribution-gpd-quantile.html">gpd-quantile</a>　<a href="distribution-gpd-threshold-stability.html">gpd-threshold-stability</a>。</p></section>
+<section id="unit-5"><h2>5．POT尾概率分解及ES积分</h2>
+<div class="equation">$$\bar F_L(v)=p_u\left(1+\frac{\xi(v-u)}\beta\right)^{-1/\xi},\quad v&gt;u$$</div>
+<p>先使用全样本超过u的概率p_u，再使用条件超额的生存函数；无条件生存概率等于两者乘积。由此反演得到alpha高于阈值CDF时的外推VaR。</p>
+<div class="equation">$$ES_\alpha=\frac1{1-\alpha}\int_\alpha^1v_s\,ds=v_\alpha+\frac{\beta+\xi(v_\alpha-u)}{1-\xi}$$</div>
+<p>将分位数公式在概率区间[alpha,1]积分，要求xi<1，否则积分发散。也可以从阈值稳定性推导：超过VaR后的GPD尺度等于beta+xi(v−u)，其期望为尺度除以1−xi。两条推导给出同一结果。</p>
+<p>若损失分布存在分位数处原子，ES一般应使用分位数积分定义；直接取严格超VaR条件均值可能不同。连续GPD尾部无此原子问题。</p>
+<p>相关计算：<a href="distribution-pot-var-es.html">pot-var-es</a>　<a href="distribution-gpd-threshold-stability.html">gpd-threshold-stability</a>。</p></section>
+<section id="unit-6"><h2>6．GPD矩存在性与矩法识别</h2>
+<div class="equation">$$E[Z]=\frac\beta{1-\xi},\quad \operatorname{Var}(Z)=\frac{\beta^2}{(1-\xi)^2(1-2\xi)}$$</div>
+<p>对非负随机变量，j阶原点矩可写为j乘z的j−1次幂与生存函数的积分。正xi下尾部为幂型，积分收敛要求j xi<1。将j=1,2的积分相减得到方差表达式。</p>
+<div class="equation">$$\xi=\frac12\left(1-\frac{E[Z]^2}{\operatorname{Var}(Z)}\right),\quad \beta=E[Z](1-\xi)$$</div>
+<p>矩法以样本均值及按样本数归一化的二阶中心矩代替总体矩，再解代数方程。由方差公式反解所得xi必小于1/2，但这只是该方法的结构性限制，并不是关于真实尾部的证据。</p>
+<p>在拟合重尾时应检查极端观测、支持端点、阈值稳定性以及替代估计方法。若真实形状参数大于等于1/2，有限样本矩法结果不能作为一致的总体二阶矩估计。</p>
+<p>相关计算：<a href="distribution-gpd-moments.html">gpd-moments</a>。</p></section><section><h2>参考文献与资料</h2><p><a href="https://danpele.github.io/MFM/web/ch7.html">理论资料1</a></p><p><a href="https://www.hec.usace.army.mil/confluence/sspdocs/sspum/2.3/distribution-fitting-analysis/distribution-fitting-and-parameter-estimation">理论资料2</a></p><p>课程公式基于上述明确的定义和模型假设独立推导；数值研究为确定性合成实验。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

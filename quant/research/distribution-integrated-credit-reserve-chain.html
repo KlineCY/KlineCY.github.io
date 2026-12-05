@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>竞争退出、信用损失和多期准备金联动｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>竞争退出、信用损失和多期准备金联动</h1><p><a href="distribution-funding.html">分布风险与跨市场定价</a>　<a href="distribution-integrated.html">跨模型综合实验</a>　<a href="./">策略研究</a></p></header>
+<section><h2>研究问题</h2><p>每期先计算竞争退出概率，再将违约本金分为信用损失与回收；准备金瀑布只接收信用损失，而不是所有违约本金。逐期累积资产与准备金两个独立账本。C++复用竞争风险和准备金计算，Python直接构造逐期生存概率、累计本金与准备金递推。</p><p>关联方法：<a href="distribution-competing-exits.html">competing-exits</a>　<a href="distribution-reserve-waterfall.html">reserve-waterfall</a>。</p></section><section><h2>数学推导与可检验恒等式</h2><div class="equation">$$B_0=B_n+\sum_t(D_t+P_t),\quad \sum_t D_t=\sum_t(\mathrm{Recovery}_t+\mathrm{Loss}_t),\quad R_n=R_0-\sum_t b_t+\sum_t d_t$$</div><p>联合研究展示提前偿付如何降低未来风险本金，以及利差与准备金如何吸收当前信用损失。未覆盖损失未进一步分配到债券分层，实际证券结构仍需具体契约。</p></section>
+<section><h2>参数输入与独立输出</h2><p>初始本金B、初始准备金R、目标K、每期时长T、n、n期违约强度、提前偿付强度、LGD、可用超额利差。</p><p>最终存续本金、累计违约本金、累计提前偿付本金、累计信用损失、累计回收、最终准备金、累计未覆盖损失、累计分配利差、累计吸收利差。</p><p>共24组确定性合成研究情景。<a href="distribution-integrated-credit-reserve-chain.csv" download>下载完整输入数据</a>。每个场景保留输入向量和有序输出字段。</p><table><thead><tr><th>案例</th><th>输入参数</th></tr></thead><tbody><tr><td>1</td><td><code>100 3 5 0.25 4 0 0 0 0 0 0 0 0 0.6 0.5 0.7 0.6 0 0 0 0</code></td></tr>
+<tr><td>2</td><td><code>100 3 5 0.25 4 0 0 0 0 0 0 0 0 0.6 0.5 0.7 0.6 2 2 2 2</code></td></tr>
+<tr><td>3</td><td><code>100 3 5 0.25 4 0 0 0 0 0.1 0.1 0.1 0.1 0.6 0.5 0.7 0.6 0 0 0 0</code></td></tr>
+<tr><td>4</td><td><code>100 3 5 0.25 4 0 0 0 0 0.1 0.1 0.1 0.1 0.6 0.5 0.7 0.6 2 2 2 2</code></td></tr>
+<tr><td>5</td><td><code>100 3 5 0.25 4 0 0 0 0 0.3 0.3 0.3 0.3 0.6 0.5 0.7 0.6 0 0 0 0</code></td></tr>
+<tr><td>6</td><td><code>100 3 5 0.25 4 0 0 0 0 0.3 0.3 0.3 0.3 0.6 0.5 0.7 0.6 2 2 2 2</code></td></tr>
+<tr><td>7</td><td><code>100 3 5 0.25 4 0.01 0.02 0.01 0.01 0 0 0 0 0.6 0.5 0.7 0.6 0 0 0 0</code></td></tr>
+<tr><td>8</td><td><code>100 3 5 0.25 4 0.01 0.02 0.01 0.01 0 0 0 0 0.6 0.5 0.7 0.6 2 2 2 2</code></td></tr>
+<tr><td>9</td><td><code>100 3 5 0.25 4 0.01 0.02 0.01 0.01 0.1 0.1 0.1 0.1 0.6 0.5 0.7 0.6 0 0 0 0</code></td></tr>
+<tr><td>10</td><td><code>100 3 5 0.25 4 0.01 0.02 0.01 0.01 0.1 0.1 0.1 0.1 0.6 0.5 0.7 0.6 2 2 2 2</code></td></tr>
+<tr><td>11</td><td><code>100 3 5 0.25 4 0.01 0.02 0.01 0.01 0.3 0.3 0.3 0.3 0.6 0.5 0.7 0.6 0 0 0 0</code></td></tr>
+<tr><td>12</td><td><code>100 3 5 0.25 4 0.01 0.02 0.01 0.01 0.3 0.3 0.3 0.3 0.6 0.5 0.7 0.6 2 2 2 2</code></td></tr>
+<tr><td>13</td><td><code>100 3 5 0.25 4 0.05 0.1 0.05 0.05 0 0 0 0 0.6 0.5 0.7 0.6 0 0 0 0</code></td></tr>
+<tr><td>14</td><td><code>100 3 5 0.25 4 0.05 0.1 0.05 0.05 0 0 0 0 0.6 0.5 0.7 0.6 2 2 2 2</code></td></tr>
+<tr><td>15</td><td><code>100 3 5 0.25 4 0.05 0.1 0.05 0.05 0.1 0.1 0.1 0.1 0.6 0.5 0.7 0.6 0 0 0 0</code></td></tr>
+<tr><td>16</td><td><code>100 3 5 0.25 4 0.05 0.1 0.05 0.05 0.1 0.1 0.1 0.1 0.6 0.5 0.7 0.6 2 2 2 2</code></td></tr>
+<tr><td>17</td><td><code>100 3 5 0.25 4 0.05 0.1 0.05 0.05 0.3 0.3 0.3 0.3 0.6 0.5 0.7 0.6 0 0 0 0</code></td></tr>
+<tr><td>18</td><td><code>100 3 5 0.25 4 0.05 0.1 0.05 0.05 0.3 0.3 0.3 0.3 0.6 0.5 0.7 0.6 2 2 2 2</code></td></tr>
+<tr><td>19</td><td><code>100 3 5 0.25 4 0.2 0.4 0.2 0.2 0 0 0 0 0.6 0.5 0.7 0.6 0 0 0 0</code></td></tr>
+<tr><td>20</td><td><code>100 3 5 0.25 4 0.2 0.4 0.2 0.2 0 0 0 0 0.6 0.5 0.7 0.6 2 2 2 2</code></td></tr>
+<tr><td>21</td><td><code>100 3 5 0.25 4 0.2 0.4 0.2 0.2 0.1 0.1 0.1 0.1 0.6 0.5 0.7 0.6 0 0 0 0</code></td></tr>
+<tr><td>22</td><td><code>100 3 5 0.25 4 0.2 0.4 0.2 0.2 0.1 0.1 0.1 0.1 0.6 0.5 0.7 0.6 2 2 2 2</code></td></tr>
+<tr><td>23</td><td><code>100 3 5 0.25 4 0.2 0.4 0.2 0.2 0.3 0.3 0.3 0.3 0.6 0.5 0.7 0.6 0 0 0 0</code></td></tr>
+<tr><td>24</td><td><code>100 3 5 0.25 4 0.2 0.4 0.2 0.2 0.3 0.3 0.3 0.3 0.6 0.5 0.7 0.6 2 2 2 2</code></td></tr></tbody></table></section>
+<section><h2>完整数值结果</h2><p><a href="distribution-integrated-credit-reserve-chain-results.csv" download>下载完整双精度结果CSV</a>。下表按上述输出字段顺序展示所有情景，每行与输入表的案例编号对应。显示值保留约九位有效数字；CSV保留十七位有效数字。</p><table><thead><tr><th>案例</th><th>完整输出向量</th></tr></thead><tbody><tr><td>1</td><td><code>100，0，0，0，0，3，0，0，0</code></td></tr>
+<tr><td>2</td><td><code>100，0，0，0，0，5，0，6，0</code></td></tr>
+<tr><td>3</td><td><code>90.4837418，0，9.5162582，0，0，3，0，0，0</code></td></tr>
+<tr><td>4</td><td><code>90.4837418，0，9.5162582，0，0，5，0，6，0</code></td></tr>
+<tr><td>5</td><td><code>74.0818221，0，25.9181779，0，0，3，0，0，0</code></td></tr>
+<tr><td>6</td><td><code>74.0818221，0，25.9181779，0，0，5，0，6，0</code></td></tr>
+<tr><td>7</td><td><code>98.75778，1.24221995，0，0.720363505，0.521856445，2.27963649，0，0，0</code></td></tr>
+<tr><td>8</td><td><code>98.75778，1.24221995，0，0.720363505，0.521856445，5，0，5.27963649，0.720363505</code></td></tr>
+<tr><td>9</td><td><code>89.3597347，1.18512103，9.45514426，0.686432756，0.498688271，2.31356724，0，0，0</code></td></tr>
+<tr><td>10</td><td><code>89.3597347，1.18512103，9.45514426，0.686432756，0.498688271，5，0，5.31356724，0.686432756</code></td></tr>
+<tr><td>11</td><td><code>73.1615629，1.08092804，25.7575091，0.624638256，0.456289788，2.37536174，0，0，0</code></td></tr>
+<tr><td>12</td><td><code>73.1615629，1.08092804，25.7575091，0.624638256，0.456289788，5，0，5.37536174，0.624638256</code></td></tr>
+<tr><td>13</td><td><code>93.9413063，6.05869372，0，3.51103234，2.54766138，0，0.511032336，0，0</code></td></tr>
+<tr><td>14</td><td><code>93.9413063，6.05869372，0，3.51103234，2.54766138，5，0，2.48896766，3.51103234</code></td></tr>
+<tr><td>15</td><td><code>85.001609，5.78238943，9.21600155，3.34696249，2.43542694，0，0.346962489，0，0</code></td></tr>
+<tr><td>16</td><td><code>85.001609，5.78238943，9.21600155，3.34696249，2.43542694，5，0，2.65303751，3.34696249</code></td></tr>
+<tr><td>17</td><td><code>69.5934314，5.27797145，25.1285972，3.04803276，2.22993868，0，0.0480327642，0，0</code></td></tr>
+<tr><td>18</td><td><code>69.5934314，5.27797145，25.1285972，3.04803276，2.22993868，5，0，2.95196724，3.04803276</code></td></tr>
+<tr><td>19</td><td><code>77.8800783，22.1199217，0，12.7865108，9.33341092，0，9.78651077，0，0</code></td></tr>
+<tr><td>20</td><td><code>77.8800783，22.1199217，0，12.7865108，9.33341092，0，1.78651077，0，8</code></td></tr>
+<tr><td>21</td><td><code>70.468809，21.1409638，8.39022723，12.2068673，8.93409652，0，9.20686728，0，0</code></td></tr>
+<tr><td>22</td><td><code>70.468809，21.1409638，8.39022723，12.2068673，8.93409652，0，1.20686728，0，8</code></td></tr>
+<tr><td>23</td><td><code>57.694981，19.350785，22.954234，11.1490723，8.20171272，0，8.14907227，0，0</code></td></tr>
+<tr><td>24</td><td><code>57.694981，19.350785，22.954234，11.1490723，8.20171272，0.156320606，0.305392874，0，7.84367939</code></td></tr></tbody></table></section>
+<section><h2>C++17计算链</h2><pre><code>check(a.size()&gt;=5&amp;&amp;a[0]&gt;0);int n=integer(a[4],1,100);check(a.size()==5+4u*n&amp;&amp;a[1]&gt;=0&amp;&amp;a[1]&lt;=a[2]);double b=a[0],r=a[1],d=0,p=0,l=0,rec=0,u=0,dist=0,abs=0;for(int j=0;j&lt;n;j++){auto z=compute(&quot;competing-exits&quot;,{a[5+j],a[5+n+j],a[3],b,a[5+2*n+j]});b=z[0];d+=z[1];p+=z[2];l+=z[3];rec+=z[4];auto w=compute(&quot;reserve-waterfall&quot;,{r,a[5+3*n+j],z[3],a[2]});r=w[4];u+=w[2];dist+=w[5];abs+=w[0];}return {b,d,p,l,rec,r,u,dist,abs};</code></pre></section>
+<section><h2>Python独立参照</h2><pre><code>need(len(a)&gt;=5 and a[0]&gt;0);n=integer(a[4],1,100);need(len(a)==5+4*n and 0&lt;=a[1]&lt;=a[2])
+B,r,k,t=a[:4];ds,ps,gs,es=[a[5+j*n:5+(j+1)*n] for j in range(4)]
+D=P=L=rec=un=dist=absorb=0
+for j,(d,p,g,e) in enumerate(zip(ds,ps,gs,es)):
+ need(d&gt;=0 and p&gt;=0 and d+p&lt;=20 and 0&lt;t&lt;=10 and prob(g) and e&gt;=0)
+ b=B*math.exp(-t*sum(ds[i]+ps[i] for i in range(j)))
+ exit=b*(-math.expm1(-(d+p)*t));default=exit*d/(d+p) if d+p else 0
+ loss=default*g;D+=default;P+=exit-default;L+=loss;rec+=default-loss
+ used=min(e,loss);withdraw=min(r,loss-used);un+=loss-used-withdraw
+ extra=e-used;deposit=min(extra,k-r+withdraw);dist+=extra-deposit;r=r-withdraw+deposit;absorb+=used
+return [B*math.exp(-t*sum(ds[i]+ps[i] for i in range(n))),D,P,L,rec,r,un,dist,absorb]</code></pre></section>
+<section><h2>研究解释</h2><p>联合研究展示提前偿付如何降低未来风险本金，以及利差与准备金如何吸收当前信用损失。未覆盖损失未进一步分配到债券分层，实际证券结构仍需具体契约。</p><p><a href="https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/asset-securitization-guideline-2018">相关理论来源</a>。模型结果由指定的合成情景和契约产生。</p></section><section><h2>双语言实验源码</h2><p><a href="../cpp/distribution_funding_experiments.cpp" download>C++17实验入口</a>　<a href="../cpp/distribution_funding.cpp" download>基础计算实现</a>　<a href="distribution_integrated.py" download>Python独立实验</a>　<a href="distribution_funding.py" download>基础参考实现</a>。</p><p>C++17实验入口链接基础计算源文件，使用DISTRIBUTION_FUNDING_LIBRARY宏关闭基础入口，两个文件编译为一个可执行程序。Python实验读取参数CSV并完整保存每行参数与输出。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>浮息贷款重设后的月供重算及剩余本金｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head>
+<body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>浮息贷款重设后的月供重算及剩余本金</h1><p><a href="distribution-funding.html">分布风险与跨市场定价</a>　<a href="./">策略研究</a>　<a href="../cpp/">C++研究工具</a></p></header>
+<section><p><a href="distribution-funding-structured.html">结构化信贷现金流与契约约束</a>　<a href="distribution-project-structured.html">领域综合研究</a></p><h2>研究对象与定义域</h2><p>余额B、剩余月数n、年化名义新利率r、经过k个月。</p><p>B>0；1≤n≤600；0≤k≤n；0≤r≤1。</p></section>
+<section><h2>数学关系</h2><div class="equation">$$A=B\frac{i}{1-(1+i)^{-n}},\quad B_k=A\frac{1-(1+i)^{-(n-k)}}i,\quad I_{1:k}=kA-(B-B_k),\qquad i=r/12$$</div></section>
+<section><h2>推导与数值性质</h2><p>利率调整时以当前余额和剩余期限重新计算完全摊还月供，剩余余额为后续付款的现值。C++采用逐月本金利息记账；Python采用剩余年金闭式。零利率时月供为B/n。</p></section>
+<section><h2>金融应用与研究边界</h2><p>用于量化ARM利率调整的月供冲击；本模型不包含负摊还、支付上限、费用或提前偿付，实际贷款合同应逐项建模。</p></section>
+<section><h2>计算接口与可复现实验</h2><p>方法名：<code>arm-recast</code>。输出顺序：新月供、k月后余额、累计本金、累计利息。</p><p>示例输入：<code>100000 60 0 0</code>。以下每组输入均由两套独立实现进行逐字段对照，包含非退化情景及适用的极端或极限情景。</p>
+<table><thead><tr><th>情景</th><th>完整输入</th></tr></thead><tbody><tr><td>1</td><td><code>100000 60 0 0</code></td></tr>
+<tr><td>2</td><td><code>100000 60 0 1</code></td></tr>
+<tr><td>3</td><td><code>100000 60 0 12</code></td></tr>
+<tr><td>4</td><td><code>100000 60 0 60</code></td></tr>
+<tr><td>5</td><td><code>100000 60 0.02 0</code></td></tr>
+<tr><td>6</td><td><code>100000 60 0.02 1</code></td></tr>
+<tr><td>7</td><td><code>100000 60 0.02 12</code></td></tr>
+<tr><td>8</td><td><code>100000 60 0.02 60</code></td></tr>
+<tr><td>9</td><td><code>100000 60 0.06 0</code></td></tr>
+<tr><td>10</td><td><code>100000 60 0.06 1</code></td></tr>
+<tr><td>11</td><td><code>100000 60 0.06 12</code></td></tr>
+<tr><td>12</td><td><code>100000 60 0.06 60</code></td></tr>
+<tr><td>13</td><td><code>100000 60 0.12 0</code></td></tr>
+<tr><td>14</td><td><code>100000 60 0.12 1</code></td></tr>
+<tr><td>15</td><td><code>100000 60 0.12 12</code></td></tr>
+<tr><td>16</td><td><code>100000 60 0.12 60</code></td></tr></tbody></table></section>
+<section><h2>C++17核心计算</h2><pre><code>check(a.size()==4&amp;&amp;a[0]&gt;0&amp;&amp;a[2]&gt;=0&amp;&amp;a[2]&lt;=1);int n=integer(a[1],1,600),k=integer(a[3],0,n);double B=a[0],b=B,r=a[2]/12,A=r==0?B/n:B*r/(-std::expm1(-n*std::log1p(r))),I=0;for(int j=0;j&lt;k;j++){double i=b*r;I+=i;b=std::max(0.0,b-(j==n-1?b:A-i));}return {A,b,B-b,I};</code></pre><p>公共解析、定义域检验、输出和数学辅助函数在完整源码内。</p></section>
+<section><h2>Python参考计算</h2><pre><code>need(len(a)==4 and a[0]&gt;0 and 0&lt;=a[2]&lt;=1);B=a[0];n=integer(a[1],1,600);k=integer(a[3],0,n);r=a[2]/12
+def ann(m): return m if r==0 else -math.expm1(-m*math.log1p(r))/r
+A=B/ann(n);b=A*ann(n-k)
+return [A,b,B-b,k*A-(B-b)]</code></pre><p>参考计算共享相同输入和输出约定；采用本章给出的解析关系、直接计数、独立数值方法或恒等式进行校验。</p></section>
+<section><h2>完整计算接口</h2><p><a href="../cpp/distribution_funding.cpp" download>C++17完整源码</a>　<a href="distribution_funding.py" download>Python独立参考</a>　<a href="distribution-funding-cases.json" download>参数与边界样例</a>。</p><p>统一接口使用方法名及空格分隔的有限实数参数，输出逗号分隔的数值。全部输入绝对值不超过10^12，方法还具有各自的经济与数学定义域。所有研究输入为确定性合成数据，不代表真实行情、真实交易或实际证券。</p></section>
+<section><h2>理论来源</h2><p><a href="https://www.consumerfinance.gov/ask-cfpb/what-are-rate-caps-with-an-adjustable-rate-mortgage-arm-and-how-do-they-work-en-1951/">主要理论资料</a>　<a href="https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/asset-securitization-guideline-2018">补充资料</a>。公式为在本章明确假设下的推导；输入及程序为独立教学研究。</p></section>
+</main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>
