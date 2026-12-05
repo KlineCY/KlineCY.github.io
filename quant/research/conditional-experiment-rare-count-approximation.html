@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>稀有Bernoulli计数与Poisson近似的全质量差｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>稀有Bernoulli计数与Poisson近似的全质量差</h1><p><a href="conditional-research.html">研究总览</a>　<a href="conditional-theory.html">理论课程</a>　<a href="conditional-experiments.html">联合实验</a></p></header>
+<section><h2>研究机制</h2><p>以相同总均值构造两个分布。Poisson支持无界，而Binomial有上界n，因此总变差必须包含Poisson超出n的概率。原生分别调用计数递推与单位严重度复合Poisson；Python直接使用组合数及Poisson闭式。</p><div class="equation">$$S_n\sim\operatorname{Bin}(n,\lambda/n),\quad N\sim\operatorname{Poi}(\lambda),\quad d_{\rm TV}=\frac12\left[\sum_{k=0}^n|P(S_n=k)-P(N=k)|+P(N&gt;n)\right]$$</div><p>基础计算：<a href="conditional-poisson-binomial.html">poisson-binomial</a>　<a href="conditional-compound-poisson.html">compound-poisson</a>。</p></section>
+<section><h2>输入输出与完整情景</h2><p>n、目标总强度lambda，令每项成功率lambda/n。</p><p>两分布总变差、两均值、两方差、Poisson超过n的质量。</p><p><a href="conditional-experiment-rare-count-approximation.csv" download>下载完整输入网格</a>。接口名：<code>rare-count-approximation</code>。</p><table><thead><tr><th>案例</th><th>输入向量</th></tr></thead><tbody><tr><td>1</td><td><code>2 0</code></td></tr>
+<tr><td>2</td><td><code>2 0.1</code></td></tr>
+<tr><td>3</td><td><code>2 0.5</code></td></tr>
+<tr><td>4</td><td><code>2 1</code></td></tr>
+<tr><td>5</td><td><code>2 2</code></td></tr>
+<tr><td>6</td><td><code>4 0</code></td></tr>
+<tr><td>7</td><td><code>4 0.1</code></td></tr>
+<tr><td>8</td><td><code>4 0.5</code></td></tr>
+<tr><td>9</td><td><code>4 1</code></td></tr>
+<tr><td>10</td><td><code>4 2</code></td></tr>
+<tr><td>11</td><td><code>8 0</code></td></tr>
+<tr><td>12</td><td><code>8 0.1</code></td></tr>
+<tr><td>13</td><td><code>8 0.5</code></td></tr>
+<tr><td>14</td><td><code>8 1</code></td></tr>
+<tr><td>15</td><td><code>8 2</code></td></tr>
+<tr><td>16</td><td><code>12 0</code></td></tr>
+<tr><td>17</td><td><code>12 0.1</code></td></tr>
+<tr><td>18</td><td><code>12 0.5</code></td></tr>
+<tr><td>19</td><td><code>12 1</code></td></tr>
+<tr><td>20</td><td><code>12 2</code></td></tr></tbody></table></section>
+<section><h2>C++17计算链</h2><pre><code>check(a.size()==2);int n=integer(a[0],1,12);double l=a[1];check(l&gt;=0&amp;&amp;l&lt;=n&amp;&amp;l&lt;=8);V x{double(n)};for(int i=0;i&lt;n;i++)x.push_back(l/n);auto b=P("poisson-binomial",x),p=P("compound-poisson",{l,double(n),1,1});double t=p[n+1];for(int i=0;i&lt;=n;i++)t+=std::abs(b[i]-p[i]);return {t/2,b[n+1],p[n+2],b[n+2],p[n+3],p[n+1]};</code></pre></section><section><h2>Python独立参照</h2><pre><code>need(len(a)==2);n=integer(a[0],1,12);l=a[1];need(0&lt;=l&lt;=min(n,8));q=l/n
+b=[math.comb(n,k)*q**k*(1-q)**(n-k) for k in range(n+1)];p=[math.exp(-l)*l**k/math.factorial(k) for k in range(n+1)];tail=max(0,1-sum(p));return [(sum(abs(x-y) for x,y in zip(b,p))+tail)/2,l,l,l*(1-q),l,tail]</code></pre></section><section><h2>金融及研究解释</h2><p>比较近似误差随事件数与总强度的变化。有限n下均值相同不代表尾概率相同；独立性是两类模型的明确假设。</p><p><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5978503/">理论来源</a></p></section><section><h2>完整实验源码</h2><p><a href="../cpp/conditional_experiments.cpp" download>C++17联合实验入口</a>　<a href="../cpp/conditional_probability.cpp" download>概率与统计基础实现</a>　<a href="../cpp/conditional_markets.cpp" download>金融与识别基础实现</a>　<a href="conditional_experiments.py" download>Python实验参照</a>　<a href="conditional_probability.py" download>概率参照</a>　<a href="conditional_markets.py" download>市场参照</a>。</p><p>编译联合实验时链接三个C++17文件，分别定义CONDITIONAL_PROBABILITY_LIBRARY及CONDITIONAL_MARKETS_LIBRARY宏，使两个基础计算文件仅提供函数入口。全部数据为确定性合成研究输入。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

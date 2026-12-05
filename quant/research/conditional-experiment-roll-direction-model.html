@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>方向独立理论与确定性交替成交的Roll差异｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>方向独立理论与确定性交替成交的Roll差异</h1><p><a href="conditional-research.html">研究总览</a>　<a href="conditional-theory.html">理论课程</a>　<a href="conditional-experiments.html">联合实验</a></p></header>
+<section><h2>研究机制</h2><p>中间价固定时，独立对称方向模型共享的相邻方向项给出−c²。若交易方向确定性交替，价格变动为±2c且相邻变动符号相反；偶数个配对使均值为零，配对协方差为−4c²。因此Roll估计会比实际报价价差大一倍。</p><div class="equation">$$\operatorname{Cov}_{iid}(\Delta P_t,\Delta P_{t-1})=-c^2,\quad \operatorname{Cov}_{alt}=-4c^2$$</div><p>基础计算：<a href="conditional-roll-spread.html">roll-spread</a>　<a href="conditional-time-weighted-spread.html">time-weighted-spread</a>。</p></section>
+<section><h2>输入输出与完整情景</h2><p>中间价M、半价差c、偶数成交数n≥6。合成成交方向严格交替。</p><p>实际固定报价价差、交替路径Roll、路径协方差、独立方向总体理论Roll、路径/实际价差比。</p><p><a href="conditional-experiment-roll-direction-model.csv" download>下载完整输入网格</a>。接口名：<code>roll-direction-model</code>。</p><table><thead><tr><th>案例</th><th>输入向量</th></tr></thead><tbody><tr><td>1</td><td><code>100 0.01 6</code></td></tr>
+<tr><td>2</td><td><code>100 0.01 10</code></td></tr>
+<tr><td>3</td><td><code>100 0.01 20</code></td></tr>
+<tr><td>4</td><td><code>100 0.05 6</code></td></tr>
+<tr><td>5</td><td><code>100 0.05 10</code></td></tr>
+<tr><td>6</td><td><code>100 0.05 20</code></td></tr>
+<tr><td>7</td><td><code>100 0.1 6</code></td></tr>
+<tr><td>8</td><td><code>100 0.1 10</code></td></tr>
+<tr><td>9</td><td><code>100 0.1 20</code></td></tr>
+<tr><td>10</td><td><code>100 0.2 6</code></td></tr>
+<tr><td>11</td><td><code>100 0.2 10</code></td></tr>
+<tr><td>12</td><td><code>100 0.2 20</code></td></tr>
+<tr><td>13</td><td><code>100 0.5 6</code></td></tr>
+<tr><td>14</td><td><code>100 0.5 10</code></td></tr>
+<tr><td>15</td><td><code>100 0.5 20</code></td></tr>
+<tr><td>16</td><td><code>100 1 6</code></td></tr>
+<tr><td>17</td><td><code>100 1 10</code></td></tr>
+<tr><td>18</td><td><code>100 1 20</code></td></tr></tbody></table></section>
+<section><h2>C++17计算链</h2><pre><code>check(a.size()==3);double m=a[0],c=a[1];int n=integer(a[2],6,200);check(n%2==0&amp;&amp;m&gt;c&amp;&amp;c&gt;0);V x{double(n)};for(int i=0;i&lt;n;i++)x.push_back(m+(i%2?c:-c));auto v=M("roll-spread",x),q=M("time-weighted-spread",{1,m-c,m+c,1});return {q[0],v[1],v[0],2*c,v[1]/q[0]};</code></pre></section><section><h2>Python独立参照</h2><pre><code>need(len(a)==3);m,c,n=a;n=integer(n,6,200);need(n%2==0 and m&gt;c&gt;0)
+return [2*c,4*c,-4*c*c,2*c,2]</code></pre></section><section><h2>金融及研究解释</h2><p>这一反例说明方向序列依赖可以严重改变低频价差代理。真实交易方向不必独立，必须将代理与实际报价对照。</p><p><a href="https://doi.org/10.1111/joes.12385">理论来源</a></p></section><section><h2>完整实验源码</h2><p><a href="../cpp/conditional_experiments.cpp" download>C++17联合实验入口</a>　<a href="../cpp/conditional_probability.cpp" download>概率与统计基础实现</a>　<a href="../cpp/conditional_markets.cpp" download>金融与识别基础实现</a>　<a href="conditional_experiments.py" download>Python实验参照</a>　<a href="conditional_probability.py" download>概率参照</a>　<a href="conditional_markets.py" download>市场参照</a>。</p><p>编译联合实验时链接三个C++17文件，分别定义CONDITIONAL_PROBABILITY_LIBRARY及CONDITIONAL_MARKETS_LIBRARY宏，使两个基础计算文件仅提供函数入口。全部数据为确定性合成研究输入。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>

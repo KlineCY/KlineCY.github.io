@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>平稳Markov熵率与相邻、隔期信息｜Kline Quant</title><link rel="stylesheet" href="../sidebar-v2.css"><link rel="stylesheet" href="depth-labs.css"><link rel="stylesheet" href="predictive-decision.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"></head><body><aside id="quantSidebar" class="sidebar" data-page="research"></aside><script src="../sidebar-v2.js"></script><div class="main"><main class="predictive-decision"><header><h1>平稳Markov熵率与相邻、隔期信息</h1><p><a href="conditional-research.html">研究总览</a>　<a href="conditional-theory.html">理论课程</a>　<a href="conditional-experiments.html">联合实验</a></p></header>
+<section><h2>研究机制</h2><p>两状态转移矩阵具有特征值1和1−p01−p10，平稳投影与剩余矩阵正交。构造h次转移以及平稳联合表，逐项计算互信息；由Markov数据处理不等式，隔期信息不超过相邻信息。</p><div class="equation">$$P^h=\mathbf1\pi^\top+(1-p_{01}-p_{10})^h(I-\mathbf1\pi^\top),\quad I(X_t;X_{t+h})\le I(X_t;X_{t+1})$$</div><p>基础计算：<a href="conditional-markov-entropy-rate.html">markov-entropy-rate</a>　<a href="conditional-mutual-information.html">mutual-information</a>。</p></section>
+<section><h2>输入输出与完整情景</h2><p>p01、p10、正整数滞后h。</p><p>熵率、平稳熵、相邻互信息、直接联合表相邻互信息、h期互信息。</p><p><a href="conditional-experiment-markov-information-flow.csv" download>下载完整输入网格</a>。接口名：<code>markov-information-flow</code>。</p><table><thead><tr><th>案例</th><th>输入向量</th></tr></thead><tbody><tr><td>1</td><td><code>0.01 0.4 1</code></td></tr>
+<tr><td>2</td><td><code>0.01 0.4 2</code></td></tr>
+<tr><td>3</td><td><code>0.01 0.4 5</code></td></tr>
+<tr><td>4</td><td><code>0.01 0.4 10</code></td></tr>
+<tr><td>5</td><td><code>0.1 0.4 1</code></td></tr>
+<tr><td>6</td><td><code>0.1 0.4 2</code></td></tr>
+<tr><td>7</td><td><code>0.1 0.4 5</code></td></tr>
+<tr><td>8</td><td><code>0.1 0.4 10</code></td></tr>
+<tr><td>9</td><td><code>0.3 0.4 1</code></td></tr>
+<tr><td>10</td><td><code>0.3 0.4 2</code></td></tr>
+<tr><td>11</td><td><code>0.3 0.4 5</code></td></tr>
+<tr><td>12</td><td><code>0.3 0.4 10</code></td></tr>
+<tr><td>13</td><td><code>0.5 0.4 1</code></td></tr>
+<tr><td>14</td><td><code>0.5 0.4 2</code></td></tr>
+<tr><td>15</td><td><code>0.5 0.4 5</code></td></tr>
+<tr><td>16</td><td><code>0.5 0.4 10</code></td></tr>
+<tr><td>17</td><td><code>1 0.4 1</code></td></tr>
+<tr><td>18</td><td><code>1 0.4 2</code></td></tr>
+<tr><td>19</td><td><code>1 0.4 5</code></td></tr>
+<tr><td>20</td><td><code>1 0.4 10</code></td></tr></tbody></table></section>
+<section><h2>C++17计算链</h2><pre><code>check(a.size()==3);double p=a[0],q=a[1];int h=integer(a[2],1,20);auto v=P("markov-entropy-rate",{p,q});double x=v[0],y=v[1],r=std::pow(1-p-q,h);auto b=P("mutual-information",{2,2,x*(1-p),x*p,y*q,y*(1-q)}),c=P("mutual-information",{2,2,x*(x+y*r),x*y*(1-r),y*x*(1-r),y*(y+x*r)});return {v[2],v[3],v[4],b[0],c[0]};</code></pre></section><section><h2>Python独立参照</h2><pre><code>need(len(a)==3);p,q=a[:2];h=integer(a[2],1,20);need(0&lt;p&lt;=1 and 0&lt;q&lt;=1);x=q/(p+q);y=p/(p+q);H=entropy([x,y]);R=[[1.,0.],[0.,1.]];T=[[1-p,p],[q,1-q]]
+for _ in range(h): R=[[sum(R[i][k]*T[k][j] for k in range(2)) for j in range(2)] for i in range(2)]
+s=x*entropy(T[0])+y*entropy(T[1]);I=H-s;J=H-x*entropy(R[0])-y*entropy(R[1])
+return [s,H,I,I,J]</code></pre></section><section><h2>金融及研究解释</h2><p>持续状态和反向周期状态都可能有较高相邻信息。实际市场状态是估计得到的变量，平稳Markov假设未必成立。</p><p><a href="https://ocw.mit.edu/courses/6-441-information-theory-spring-2016/pages/lecture-notes/">理论来源</a></p></section><section><h2>完整实验源码</h2><p><a href="../cpp/conditional_experiments.cpp" download>C++17联合实验入口</a>　<a href="../cpp/conditional_probability.cpp" download>概率与统计基础实现</a>　<a href="../cpp/conditional_markets.cpp" download>金融与识别基础实现</a>　<a href="conditional_experiments.py" download>Python实验参照</a>　<a href="conditional_probability.py" download>概率参照</a>　<a href="conditional_markets.py" download>市场参照</a>。</p><p>编译联合实验时链接三个C++17文件，分别定义CONDITIONAL_PROBABILITY_LIBRARY及CONDITIONAL_MARKETS_LIBRARY宏，使两个基础计算文件仅提供函数入口。全部数据为确定性合成研究输入。</p></section></main></div><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.querySelector('main'),{delimiters:[{left:'$$',right:'$$',display:true}],throwOnError:true})"></script></body></html>
