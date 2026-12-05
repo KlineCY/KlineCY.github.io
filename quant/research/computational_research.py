@@ -1,4 +1,4 @@
-import math,itertools
+import math,itertools,datetime,calendar
 def ck(b):
     if not b: raise ValueError("outside domain")
 def integer(x,l,h):
@@ -34,6 +34,11 @@ def integrate(f,l,u):
     if l>=u:return 0.
     n=8192;h=(u-l)/n
     return h/3*(f(l)+f(u)+math.fsum((4 if j%2 else 2)*f(l+j*h) for j in range(1,n)))
+def ranks2(x):
+    return [2*sum(v<u for v in x)+sum(v==u for v in x)+1 for u in x]
+def bond(a):
+    ck(len(a)==6);F,c,m,n,A,y=a;m=integer(m,1,12);n=integer(n,1,120);ck(F>0 and 0<=c<=.2 and m in (1,2,4,12) and 0<=A<1 and -.2<=y<=.5);z=1+y/m;t=[(j+1-A)/m for j in range(n)];v=[(F*c/m+(F if j==n-1 else 0))*math.exp(-m*t[j]*math.log(z)) for j in range(n)]
+    return [math.fsum(v),-math.fsum(u*w/z for u,w in zip(t,v)),math.fsum(u*(u+1/m)*w/z**2 for u,w in zip(t,v))]
 def compute(name,a):
     ck(len(a)>0 and all(math.isfinite(v) and abs(v)<=1e9 for v in a))
     if name=="tridiagonal-ldlt":
@@ -177,4 +182,87 @@ def compute(name,a):
     if name=="down-out-call-reflection":
         ck(len(a)==6);x,K,r,q,s,T=a;ck(0<x<=1 and 1<=K<=3 and 0<=r<=.1 and 0<=q<=.1 and .15<=s<=1 and .1<=T<=2);m=x+(r-q-s*s/2)*T;v=s*math.sqrt(T);lo=max(-12.,(math.log(K)-m)/v);D=math.exp(-r*T);f=lambda z:normal(z)*max(0,math.exp(m+v*z)-K);C=D*integrate(f,lo,12.);O=D*integrate(lambda z:f(z)*(-math.expm1(-2*x*max(0,m+v*z)/(s*s*T))),lo,12.)
         return [C,O,C-O,0.]
+    if name=="lot-selection-knapsack":
+        n=integer(a[0],1,16);B=integer(a[1],0,400);ck(len(a)==2+2*n);c=[integer(x,1,100) for x in a[2:2+n]];r=[integer(x,-100,100) for x in a[2+n:]];best=(0,0,0)
+        for m in range(1<<n):
+         b=sum(c[i] for i in range(n) if m>>i&1)
+         if b<=B:best=max(best,(sum(r[i] for i in range(n) if m>>i&1),-b,-m))
+        v,b,m=best;m=-m
+        return [v,-b]+[(m>>i)&1 for i in range(n)]
+    if name=="separable-integer-lots":
+        n=integer(a[0],1,8);L=integer(a[1],0,48);ck(len(a)==2+3*n);u=[integer(x,0,6) for x in a[2:2+n]];y=a[2+n:2+2*n];w=[integer(x,1,20) for x in a[2+2*n:]];ck(L<=sum(u) and all(abs(x)<=20 and 2*x==math.floor(2*x) for x in y));dp={0:(0,())}
+        for U,Y,W in zip(u,y,w):
+         nd={}
+         for b,(v,x) in dp.items():
+          for k in range(min(U,L-b)+1):
+           cand=(v+W*(k-Y)**2,x+(-k,));j=b+k
+           if j not in nd or cand<nd[j]:nd[j]=cand
+         dp=nd
+        z,x=dp[L];return [-v for v in x]+[z,0]
+    if name=="cardinality-trade-tracking":
+        n=integer(a[0],1,7);B=integer(a[1],0,21);K=integer(a[2],0,n);ck(len(a)==3+2*n);y=[integer(v,-6,6) for v in a[3:3+n]];u=[integer(v,0,3) for v in a[3+n:]];z=min((sum((q-abs(t))**2 for q,t in zip(x,y)),sum(x),sum(v>0 for v in x),x) for x in itertools.product(*(range(v+1) for v in u)) if sum(x)<=B and sum(v>0 for v in x)<=K)
+        return list(z[:3])+[math.copysign(v,t) for v,t in zip(z[3],y)]
+    if name=="capacity-one-assignment":
+        n=integer(a[0],1,8);ck(len(a)==1+n*n);c=[integer(v,-100,100) for v in a[1:]];z,x=min((sum(c[i*n+j] for i,j in enumerate(p)),p) for p in itertools.permutations(range(n)));L=sum(min(c[i*n:(i+1)*n]) for i in range(n))
+        return [z]+list(x)+[L,z-L]
+    if name=="hedge-static-regret":
+        m=integer(a[0],2,20);T=integer(a[1],1,200);e=a[2];ck(.01<=e<=5 and len(a)==3+m*T and all(0<=x<=1 for x in a[3:]));L=[0.]*m;v=0.
+        def weights(L):
+         b=min(L);w=[math.exp(-e*(z-b)) for z in L];s=sum(w);return [z/s for z in w]
+        for t in range(T):
+         x=a[3+t*m:3+(t+1)*m];v+=dot(weights(L),x);L=[u+w for u,w in zip(L,x)]
+        b=min(L)
+        return [v,b,v-b,math.log(m)/e+e*T/8]+weights(L)
+    if name=="fixed-share-path-mixture":
+        m=integer(a[0],2,4);T=integer(a[1],1,7);e,al=a[2:4];ck(.1<=e<=3 and .01<=al<=.9 and len(a)==4+m*T and all(0<=v<=1 for v in a[4:]));M=lambda i,j:(1-al if i==j else 0)+al/m;L=[a[4+t*m:4+(t+1)*m] for t in range(T)];v=0.;w=[1/m]*m
+        for t in range(T):
+         v+=dot(w,L[t]);s=[w[j]*math.exp(-e*L[t][j]) for j in range(m)];z=sum(s);w=[sum(s[i]*M(i,j) for i in range(m))/z for j in range(m)]
+        terms=[]
+        for path in itertools.product(range(m),repeat=T):
+         p=math.prod(M(i,j) for i,j in zip(path,path[1:]))/m;l=sum(L[t][j] for t,j in enumerate(path));terms.append((p*math.exp(-e*l),l-math.log(p)/e))
+        Z=-math.log(math.fsum(x for x,y in terms))/e;b=min(y for x,y in terms)
+        return [v,Z,b,b-Z,min(sum(row[j] for row in L) for j in range(m))]+w
+    if name=="specialist-logloss":
+        m=integer(a[0],2,20);T=integer(a[1],1,100);ck(len(a)==2+T+T*m);y=[integer(v,0,1) for v in a[2:2+T]];l=[-math.log(m)]*m;L=0.;r=[0.]*m
+        for t,b in enumerate(y):
+         q=a[2+T+t*m:2+T+(t+1)*m];ck(all(v==-1 or .01<=v<=.99 for v in q));active=[j for j in range(m) if q[j]!=-1];ck(active);p={j:q[j] if b else 1-q[j] for j in active};s=max(l[j] for j in active);g=sum(math.exp(l[j]-s)*p[j] for j in active)/sum(math.exp(l[j]-s) for j in active);L-=math.log(g)
+         for j in active:
+          v=math.log(p[j])-math.log(g);l[j]+=v;r[j]+=v
+        return [L]+r+[math.exp(x) for x in l]+[max(0,max(r)-math.log(m))]
+    if name=="expert-account-wealth":
+        m=integer(a[0],2,20);T=integer(a[1],1,100);ck(len(a)==2+m*T and all(.5<=v<=1.5 for v in a[2:]));x=[math.prod(a[2+t*m+j] for t in range(T)) for j in range(m)];W=sum(x)/m
+        return [W]+x+[math.log(max(x)/W),math.log(m),0]
+    if name=="exact-signed-rank":
+        n=integer(a[0],1,18);ck(len(a)==1+n);d=[x for x in a[1:] if x!=0];ck(bool(d));r=ranks2(list(map(abs,d)));R=sum(r);W=sum(v for v,x in zip(r,d) if x>0);p=sum(abs(2*sum(v*b for v,b in zip(r,z))-R)>=abs(2*W-R) for z in itertools.product((0,1),repeat=len(r)))/2**len(r)
+        return [len(d),W/2,R/4,p,sum(v*v for v in r)/16]
+    if name=="exact-rank-sum":
+        n=integer(a[0],1,17);m=integer(a[1],1,18-n);N=n+m;ck(len(a)==2+N);x=a[2:];r=ranks2(x);W=sum(r[:n]);center=n*(N+1);p=sum(abs(sum(z)-center)>=abs(W-center) for z in itertools.combinations(r,n))/math.comb(N,n);U=sum((u>v)+.5*(u==v) for u in x[:n] for v in x[n:]);V=n*m/(N*(N-1))*sum((v/2-(N+1)/2)**2 for v in r)
+        return [U,U/(n*m),p,V]
+    if name=="kendall-tau-b-ledger":
+        n=integer(a[0],2,200);ck(len(a)==1+2*n);x=a[1:1+n];y=a[1+n:];pair=sorted(zip(x,y));choose=lambda s:sum(len(list(v))*(0) for k,v in []) if False else sum(c*(c-1)//2 for c in [sum(z==u for z in s) for u in set(s)]);Z=choose(pair);X=choose(x)-Z;Y=choose(y)-Z;D=sum(a<c and b>d for i,(a,b) in enumerate(pair) for c,d in pair[i+1:]);C=n*(n-1)//2-X-Y-Z-D;q=math.sqrt((C+D+X)*(C+D+Y))
+        return [C,D,X,Y,Z,(C-D)/q if q else 0]
+    if name=="spearman-permutation-exact":
+        n=integer(a[0],3,8);ck(len(a)==1+2*n);x=[v-n-1 for v in ranks2(a[1:1+n])];y=[v-n-1 for v in ranks2(a[1+n:])];A=sum(v*v for v in x);B=sum(v*v for v in y);ck(A>0 and B>0);C=sum(u*v for u,v in zip(x,y));P=set(itertools.permutations(y));p=sum(abs(sum(u*v for u,v in zip(x,z)))>=abs(C) for z in P)/len(P)
+        return [C/math.sqrt(A*B),p,len(P)]
+    if name=="contract-daycount-fractions":
+        ck(len(a)==6);y,m,d,Y,M,D=[int(v) for v in a];ck(all(v==int(v) for v in a) and 1900<=y<=2100 and 1900<=Y<=2100);l=datetime.date(y,m,d);u=datetime.date(Y,M,D);ck(l<=u);n=(u-l).days;v=0.
+        for k in range(y,Y+1):
+         p=max(l,datetime.date(k,1,1));q=min(u,datetime.date(k+1,1,1));v+=max(0,(q-p).days)/(366 if calendar.isleap(k) else 365)
+        return [n,n/360,n/365,v,(360*(Y-y)+30*(M-m)+min(D,30)-min(d,30))/360]
+    if name=="regular-coupon-clean-dirty":
+        P,d1,d2=bond(a);AI=a[0]*a[1]*a[4]/a[2]
+        return [P,AI,P-AI,-d1/P,d2/P,-d1*1e-4]
+    if name=="coupon-bond-yield-inversion":
+        ck(len(a)==6 and a[5]>0);P=a[5];l=-.2;h=.5;ck(bond(a[:5]+[h])[0]-1e-8<=P<=bond(a[:5]+[l])[0]+1e-8);y=0.
+        for _ in range(100):
+         v,d,c=bond(a[:5]+[y])
+         if abs(v-P)<1e-12*max(1,P):break
+         if v>P:l=y
+         else:h=y
+         z=y-(v-P)/d;y=z if l<z<h else (l+h)/2
+        v,d,c=bond(a[:5]+[y])
+        return [y,v,v-P,-d/v,c/v]
+    if name=="coupon-bond-forward-carry":
+        ck(len(a)>=5);C,A,B,D=a[:4];n=integer(a[4],0,100);ck(C>=0 and A>=0 and B>=0 and 0<D<=2 and len(a)==5+2*n);c=a[5:5+n];d=a[5+n:];ck(all(x>=0 for x in c) and all(0<x<=2 for x in d));S=C+A;p=dot(c,d);ck(S>=p);f=S/D;g=sum(x*y/D for x,y in zip(c,d));F=f-g
+        return [S,p,F,F-B,f,g,0]
     raise ValueError('unknown model')

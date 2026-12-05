@@ -53,6 +53,27 @@ def inv(name,a,b):
     elif name=="bridge-path-payoff":le(b[1],b[0]);close(b[3]+b[4],b[2]);le(0,b[5])
     elif name=="drifted-first-passage":close(b[0]+b[1],1);close(b[3],b[2]-b[0]);le(0,b[3])
     elif name=="down-out-call-reflection":close(b[1]+b[2],b[0]);le(0,b[1]);le(0,b[2])
+    elif name=="lot-selection-knapsack":
+        n=int(a[0]);close(b[1],sum(x*y for x,y in zip(b[2:],a[2:2+n])));close(b[0],sum(x*y for x,y in zip(b[2:],a[2+n:])));le(b[1],a[1])
+    elif name=="separable-integer-lots":close(b[-1],0);close(sum(b[:-2]),a[1]);le(0,b[-2])
+    elif name=="cardinality-trade-tracking":
+        n=int(a[0]);close(b[0],sum((x-y)**2 for x,y in zip(a[3:3+n],b[3:])));close(b[1],sum(map(abs,b[3:])));close(b[2],sum(x!=0 for x in b[3:]));le(b[1],a[1]);le(b[2],a[2])
+    elif name=="capacity-one-assignment":
+        n=int(a[0]);assert sorted(b[1:1+n])==list(range(n));close(b[0],sum(a[1+i*n+int(j)] for i,j in enumerate(b[1:1+n])));le(0,b[-1])
+    elif name=="hedge-static-regret":close(b[2],b[0]-b[1]);le(b[2],b[3]);close(sum(b[4:]),1)
+    elif name=="fixed-share-path-mixture":le(b[1],b[2]);close(b[3],b[2]-b[1]);close(sum(b[5:]),1)
+    elif name=="specialist-logloss":
+        m=int(a[0]);close(sum(b[1+m:1+2*m]),1);close(b[-1],0)
+        for u,v in zip(b[1:1+m],b[1+m:1+2*m]):close(u,math.log(m*v))
+    elif name=="expert-account-wealth":le(b[-3],b[-2]);close(b[-1],0)
+    elif name=="exact-signed-rank":le(0,b[3]);le(b[3],1);le(0,b[4])
+    elif name=="exact-rank-sum":le(0,b[1]);le(b[1],1);le(0,b[2]);le(b[2],1)
+    elif name=="kendall-tau-b-ledger":close(sum(b[:5]),a[0]*(a[0]-1)/2);le(abs(b[-1]),1)
+    elif name=="spearman-permutation-exact":le(abs(b[0]),1);le(0,b[1]);le(b[1],1)
+    elif name=="contract-daycount-fractions":close(b[0],b[1]*360);close(b[0],b[2]*365)
+    elif name=="regular-coupon-clean-dirty":close(b[0]-b[1],b[2]);close(b[-1],b[0]*b[3]*1e-4);le(0,b[4])
+    elif name=="coupon-bond-yield-inversion":close(b[1],a[5]);close(b[2],0)
+    elif name=="coupon-bond-forward-carry":close(b[2]-a[2],b[3]);close(b[4]-b[5],b[2]);close(b[-1],0)
     else: raise AssertionError(name)
 def main():
     publish=len(sys.argv)==3 and sys.argv[1]=="--publish"

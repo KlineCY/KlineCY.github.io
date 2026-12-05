@@ -28,6 +28,10 @@ V pb(const V& p){V f(p.size()+1);f[0]=1;int i=0;for(double x:p){ck(x>=0&&x<=1);i
 struct Survival{V t,y,d;};
 Survival surv(const V& a){ck(!a.empty());int n=integer(a[0],1,200);ck(a.size()==1+2u*n);std::vector<int> ix(n);std::iota(ix.begin(),ix.end(),0);for(int i=0;i<n;i++){ck(a[1+i]>=0);integer(a[1+n+i],0,1);}std::sort(ix.begin(),ix.end(),[&](int i,int j){return a[1+i]<a[1+j];});Survival o;double Y=n;for(int i=0;i<n;){int j=i;double d=0,t=a[1+ix[i]];while(j<n&&a[1+ix[j]]==t)d+=a[1+n+ix[j++]];o.t.push_back(t);o.y.push_back(Y);o.d.push_back(d);Y-=j-i;i=j;}return o;}
 double Phi(double x){return .5*std::erfc(-x/std::sqrt(2.));}
+std::vector<int> ranks2(const V& v){int n=int(v.size());std::vector<int> idx(n),r(n);std::iota(idx.begin(),idx.end(),0);std::sort(idx.begin(),idx.end(),[&](int i,int j){return v[i]<v[j];});for(int i=0;i<n;){int j=i+1;while(j<n&&v[idx[j]]==v[idx[i]])j++;for(int k=i;k<j;k++)r[idx[k]]=i+1+j;i=j;}return r;}
+bool leap(int y){return y%4==0&&(y%100!=0||y%400==0);}
+int ordinal(int y,int m,int d){int days[]={31,28+(leap(y)?1:0),31,30,31,30,31,31,30,31,30,31};ck(m>=1&&m<=12&&d>=1&&d<=days[m-1]);int z=0;for(int i=1900;i<y;i++)z+=365+leap(i);for(int i=1;i<m;i++)z+=days[i-1];return z+d-1;}
+V bond(const V& a){ck(a.size()==6);double F=a[0],c=a[1],A=a[4],y=a[5];int m=integer(a[2],1,12),n=integer(a[3],1,120);ck(F>0&&c>=0&&c<=.2&&(m==1||m==2||m==4||m==12)&&A>=0&&A<1&&y>=-.2&&y<=.5);double z=1+y/m,P=0,d=0,e=0;for(int j=1;j<=n;j++){double k=j-A,v=(F*c/m+(j==n?F:0))*std::pow(z,-k);P+=v;d-=k*v/(m*z);e+=k*(k+1)*v/(m*m*z*z);}return {P,d,e};}
 V compute(const std::string& name,const V& a){
 ck(!a.empty());
 if(name=="tridiagonal-ldlt"){
@@ -141,6 +145,54 @@ ck(a.size()==4);double x=a[0],m=a[1],s=a[2],T=a[3];ck(x>0&&x<=2&&std::abs(m)<=.3
 }
 if(name=="down-out-call-reflection"){
 ck(a.size()==6);double x=a[0],K=a[1],r=a[2],q=a[3],s=a[4],T=a[5];ck(x>0&&x<=1&&K>=1&&K<=3&&r>=0&&r<=.1&&q>=0&&q<=.1&&s>=.15&&s<=1&&T>=.1&&T<=2);double m=r-q-s*s/2,v=s*std::sqrt(T),z=std::log(K),D=std::exp(-r*T);auto J=[&](double u){return std::exp(u+v*v/2)*Phi((u+v*v-z)/v)-K*Phi((u-z)/v);};double C=std::max(0.,D*J(x+m*T)),O=std::clamp(C-D*std::exp(-2*m*x/(s*s))*J(-x+m*T),0.,C);return {C,O,C-O,C-O-(C-O)};
+}
+if(name=="lot-selection-knapsack"){
+ck(a.size()>=2);int n=integer(a[0],1,16),B=integer(a[1],0,400);ck(a.size()==2+2u*n);V v(B+1,-1e100);std::vector<unsigned> mask(B+1);v[0]=0;for(int i=0;i<n;i++){int c=integer(a[2+i],1,100),r=integer(a[2+n+i],-100,100);for(int j=B;j>=c;j--)if(v[j-c]>-1e90){double z=v[j-c]+r;unsigned m=mask[j-c]|(1u<<i);if(z>v[j]||(z==v[j]&&m<mask[j])){v[j]=z;mask[j]=m;}}}int b=0;for(int j=1;j<=B;j++)if(v[j]>v[b])b=j;V o{v[b],double(b)};for(int i=0;i<n;i++)o.push_back((mask[b]>>i)&1);return o;
+}
+if(name=="separable-integer-lots"){
+ck(a.size()>=2);int n=integer(a[0],1,8),L=integer(a[1],0,48);ck(a.size()==2+3u*n);V u(n),y(n),w(n),x(n);for(int i=0;i<n;i++){u[i]=integer(a[2+i],0,6);y[i]=a[2+n+i];ck(std::abs(y[i])<=20&&2*y[i]==std::floor(2*y[i]));w[i]=integer(a[2+2*n+i],1,20);}ck(L<=sum(u));for(int j=0;j<L;j++){int k=-1;double b=1e100;for(int i=0;i<n;i++)if(x[i]<u[i]){double c=w[i]*(2*x[i]+1-2*y[i]);if(c<b){b=c;k=i;}}x[k]++;}double z=0;for(int i=0;i<n;i++)z+=w[i]*sq(x[i]-y[i]);return pack(x,{z,sum(x)-L});
+}
+if(name=="cardinality-trade-tracking"){
+ck(a.size()>=3);int n=integer(a[0],1,7),B=integer(a[1],0,21),K=integer(a[2],0,n);ck(a.size()==3+2u*n);V y(n),u(n);for(int i=0;i<n;i++){y[i]=integer(a[3+i],-6,6);u[i]=integer(a[3+n+i],0,3);}int W=K+1,N=(B+1)*W;V dp(N,1e100);std::vector<unsigned> code(N);dp[0]=0;for(int i=0;i<n;i++){V nd(N,1e100);std::vector<unsigned> nc(N);for(int b=0;b<=B;b++)for(int k=0;k<=K;k++)if(dp[b*W+k]<1e90)for(int q=0;q<=u[i]&&b+q<=B&&k+(q>0)<=K;q++){int j=(b+q)*W+k+(q>0);double v=dp[b*W+k]+sq(q-std::abs(y[i]));unsigned z=4*code[b*W+k]+q;if(v<nd[j]||(v==nd[j]&&z<nc[j])){nd[j]=v;nc[j]=z;}}dp=nd;code=nc;}int j=0;for(int i=1;i<N;i++)if(dp[i]<dp[j])j=i;V x(n);unsigned z=code[j];for(int i=n-1;i>=0;i--){x[i]=std::copysign(double(z%4),y[i]);z/=4;}return pack(V{dp[j],double(j/W),double(j%W)},x);
+}
+if(name=="capacity-one-assignment"){
+int n=integer(a[0],1,8);ck(a.size()==1u+n*n);V c(a.begin()+1,a.end());for(double z:c)integer(z,-100,100);int N=1<<n;V dp(N,1e100);dp[N-1]=0;for(int m=N-2;m>=0;m--){int k=0;for(int j=0;j<n;j++)k+=(m>>j)&1;for(int j=0;j<n;j++)if(!(m&(1<<j)))dp[m]=std::min(dp[m],c[k*n+j]+dp[m|(1<<j)]);}V x;int m=0;double L=0;for(int i=0;i<n;i++){L+=*std::min_element(c.begin()+i*n,c.begin()+(i+1)*n);for(int j=0;j<n;j++)if(!(m&(1<<j))&&dp[m]==c[i*n+j]+dp[m|(1<<j)]){x.push_back(j);m|=1<<j;break;}}return pack(pack(V{dp[0]},x),{L,dp[0]-L});
+}
+if(name=="hedge-static-regret"){
+ck(a.size()>=3);int m=integer(a[0],2,20),T=integer(a[1],1,200);double e=a[2];ck(e>=.01&&e<=5&&a.size()==3u+m*T);V w(m,1./m),L(m);double v=0;for(int t=0;t<T;t++){double z=0;for(int j=0;j<m;j++){double x=a[3+t*m+j];ck(x>=0&&x<=1);v+=w[j]*x;L[j]+=x;w[j]*=std::exp(-e*x);z+=w[j];}for(double& x:w)x/=z;}double b=*std::min_element(L.begin(),L.end());return pack(V{v,b,v-b,std::log(m)/e+e*T/8},w);
+}
+if(name=="fixed-share-path-mixture"){
+ck(a.size()>=4);int m=integer(a[0],2,4),T=integer(a[1],1,7);double e=a[2],al=a[3];ck(e>=.1&&e<=3&&al>=.01&&al<=.9&&a.size()==4u+m*T);V w(m,1./m),L(m),p(m,std::log(m)/e);double V=0,Z=0;for(int t=0;t<T;t++){double z=0;for(int j=0;j<m;j++){double x=a[4+t*m+j];ck(x>=0&&x<=1);V+=w[j]*x;L[j]+=x;p[j]+=x;w[j]*=std::exp(-e*x);z+=w[j];}Z-=std::log(z)/e;for(double& x:w)x=(1-al)*x/z+al/m;if(t<T-1){V nd(m,1e100);for(int j=0;j<m;j++)for(int i=0;i<m;i++)nd[j]=std::min(nd[j],p[i]-std::log((i==j?1-al:0)+al/m)/e);p=nd;}}double best=*std::min_element(p.begin(),p.end());return pack(V{V,Z,best,best-Z,*std::min_element(L.begin(),L.end())},w);
+}
+if(name=="specialist-logloss"){
+ck(a.size()>=2);int m=integer(a[0],2,20),T=integer(a[1],1,100);ck(a.size()==2u+T+T*m);V w(m,1./m),r(m);double L=0;for(int t=0;t<T;t++){int y=integer(a[2+t],0,1);double p=0,z=0;for(int j=0;j<m;j++){double q=a[2+T+t*m+j];ck(q==-1||(q>=.01&&q<=.99));if(q!=-1){p+=w[j]*(y?q:1-q);z+=w[j];}}ck(z>0);p/=z;L-=std::log(p);for(int j=0;j<m;j++){double q=a[2+T+t*m+j];if(q!=-1){double s=(y?q:1-q)/p;w[j]*=s;r[j]+=std::log(s);}}}double z=0;for(double v:r)z=std::max(z,v-std::log(m));return pack(pack(pack(V{L},r),w),{z});
+}
+if(name=="expert-account-wealth"){
+ck(a.size()>=2);int m=integer(a[0],2,20),T=integer(a[1],1,100);ck(a.size()==2u+m*T);V w(m,1./m),x(m,1);double W=1;for(int t=0;t<T;t++){double z=0;for(int j=0;j<m;j++){double r=a[2+t*m+j];ck(r>=.5&&r<=1.5);w[j]*=r;x[j]*=r;z+=w[j];}W*=z;for(double& q:w)q/=z;}double A=sum(x)/m,b=*std::max_element(x.begin(),x.end());return pack(pack(V{W},x),{std::log(b/W),std::log(m),W/A-1});
+}
+if(name=="exact-signed-rank"){
+int n=integer(a[0],1,18);ck(a.size()==1u+n);V d;for(int i=0;i<n;i++)if(a[1+i]!=0)d.push_back(a[1+i]);ck(!d.empty());V v;for(double x:d)v.push_back(std::abs(x));auto r=ranks2(v);int R=0,W=0;double V=0;for(size_t i=0;i<r.size();i++){R+=r[i];if(d[i]>0)W+=r[i];V+=sq(r[i])/16;}std::vector<long long> f(R+1);f[0]=1;int s=0;for(int q:r){for(int j=s;j>=0;j--)f[j+q]+=f[j];s+=q;}double p=0;for(int j=0;j<=R;j++)if(std::abs(2*j-R)>=std::abs(2*W-R))p+=f[j];return {double(d.size()),W/2.,R/4.,p/std::pow(2.,d.size()),V};
+}
+if(name=="exact-rank-sum"){
+ck(a.size()>=2);int n=integer(a[0],1,17),m=integer(a[1],1,18-n),N=n+m;ck(a.size()==2u+N);V x(a.begin()+2,a.end());auto r=ranks2(x);int R=0,W=0;double V=0;for(int i=0;i<N;i++){R+=r[i];if(i<n)W+=r[i];V+=sq(r[i]/2.-(N+1)/2.);}std::vector<std::vector<long long>> f(n+1,std::vector<long long>(R+1));f[0][0]=1;int s=0,k=0;for(int q:r){k++;for(int j=std::min(k,n);j>=1;j--)for(int z=0;z<=s;z++)f[j][z+q]+=f[j-1][z];s+=q;}double p=0,total=0;int center=n*(N+1);for(int z=0;z<=R;z++){total+=f[n][z];if(std::abs(z-center)>=std::abs(W-center))p+=f[n][z];}double U=(W-n*(n+1))/2.;return {U,U/(n*m),p/total,double(n)*m/(N*(N-1))*V};
+}
+if(name=="kendall-tau-b-ledger"){
+int n=integer(a[0],2,200);ck(a.size()==1+2u*n);double C=0,D=0,X=0,Y=0,Z=0;for(int i=0;i<n;i++)for(int j=0;j<i;j++){double x=a[1+i]-a[1+j],y=a[1+n+i]-a[1+n+j];if(x==0&&y==0)Z++;else if(x==0)X++;else if(y==0)Y++;else if((x>0)==(y>0))C++;else D++;}double q=std::sqrt((C+D+X)*(C+D+Y));return {C,D,X,Y,Z,q?(C-D)/q:0};
+}
+if(name=="spearman-permutation-exact"){
+int n=integer(a[0],3,8);ck(a.size()==1+2u*n);auto x=ranks2(V(a.begin()+1,a.begin()+1+n)),y=ranks2(V(a.begin()+1+n,a.end()));int A=0,B=0,C=0;for(int i=0;i<n;i++){x[i]-=n+1;y[i]-=n+1;A+=x[i]*x[i];B+=y[i]*y[i];C+=x[i]*y[i];}ck(A>0&&B>0);std::sort(y.begin(),y.end());int count=0,k=0;do{int z=0;for(int i=0;i<n;i++)z+=x[i]*y[i];count++;k+=std::abs(z)>=std::abs(C);}while(std::next_permutation(y.begin(),y.end()));return {C/std::sqrt(double(A)*B),double(k)/count,double(count)};
+}
+if(name=="contract-daycount-fractions"){
+ck(a.size()==6);int y=integer(a[0],1900,2100),m=integer(a[1],1,12),d=integer(a[2],1,31),Y=integer(a[3],1900,2100),M=integer(a[4],1,12),D=integer(a[5],1,31);int l=ordinal(y,m,d),u=ordinal(Y,M,D);ck(l<=u);double v=0;for(int k=y;k<=Y;k++){int p=std::max(l,ordinal(k,1,1)),q=std::min(u,ordinal(k+1,1,1));v+=std::max(0,q-p)/(365.+leap(k));}double n=u-l;return {n,n/360,n/365,v,(360.*(Y-y)+30*(M-m)+std::min(D,30)-std::min(d,30))/360};
+}
+if(name=="regular-coupon-clean-dirty"){
+auto b=bond(a);double P=b[0],AI=a[0]*a[1]*a[4]/a[2];return {P,AI,P-AI,-b[1]/P,b[2]/P,-b[1]*1e-4};
+}
+if(name=="coupon-bond-yield-inversion"){
+ck(a.size()==6&&a[5]>0);V z=a;double P=a[5],l=-.2,h=.5;z[5]=l;double A=bond(z)[0];z[5]=h;double B=bond(z)[0];ck(P<=A+1e-8&&P>=B-1e-8);for(int k=0;k<100;k++){z[5]=(l+h)/2;if(bond(z)[0]>P)l=z[5];else h=z[5];}z[5]=(l+h)/2;auto q=bond(z);return {z[5],q[0],q[0]-P,-q[1]/q[0],q[2]/q[0]};
+}
+if(name=="coupon-bond-forward-carry"){
+ck(a.size()>=5);double C=a[0],A=a[1],B=a[2],D=a[3];int n=integer(a[4],0,100);ck(C>=0&&A>=0&&B>=0&&D>0&&D<=2&&a.size()==5+2u*n);double p=0;for(int i=0;i<n;i++){ck(a[5+i]>=0&&a[5+n+i]>0&&a[5+n+i]<=2);p+=a[5+i]*a[5+n+i];}double S=C+A;ck(S>=p);double F=(S-p)/D;return {S,p,F,F-B,S/D,p/D,S/D-p/D-F};
 }
 throw std::invalid_argument("unknown model");
 }
