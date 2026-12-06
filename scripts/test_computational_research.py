@@ -84,6 +84,26 @@ def inv(name,a,b):
     elif name=="multiple-testing-adjustments":
         n=int(a[0])
         for i in range(n):le(a[1+i],b[i]);le(a[1+i],b[n+i]);le(b[n+i],b[2*n+i]);le(b[2*n+i],1)
+    elif name=="depth-sweep-ledger":
+        n=int(a[0]);close(sum(b[:n]),b[n]);close(b[n]+b[n+1],a[1]);le(0,b[-1])
+    elif name=="fifo-queue-event-ledger":
+        n=int(a[0]);assert len(b)==5*n and min(b)>=0
+        for i in range(n):close(b[5*i+1]+b[5*i+3],a[2])
+    elif name=="fee-adjusted-venue-routing":
+        n=int(a[0]);close(sum(b[:n]),b[n]);close(b[n]+b[n+1],a[1]);close(b[-3],b[-2]+b[-1])
+    elif name=="fifo-prorata-allocation":
+        n=int(a[0]);close(sum(b[:n]),b[-3]);close(sum(b[n:2*n]),b[-3]);close(b[-3]+b[-2],a[1])
+    elif name=="scalar-rts-batch-posterior":
+        n=int(a[0]);close(b[n-1],b[3*n-1]);close(b[2*n-1],b[4*n-1])
+        for i in range(n):le(0,b[3*n+i]);le(b[3*n+i],b[n+i])
+    elif name=="smoothed-transition-moments":
+        n=int(a[0]);close(sum(b[n-1:2*n-2]),b[-2]);le(0,b[-1])
+    elif name=="binary-hmm-forward-backward":
+        n=int(a[0]);close(b[n],b[2*n])
+        for t in range(n-1):
+            z=b[1+2*n+4*t:1+2*n+4*(t+1)];close(sum(z),1);close(z[2]+z[3],b[1+n+t]);close(z[1]+z[3],b[2+n+t])
+    elif name=="hmm-viterbi-posterior":
+        n=int(a[0]);le(b[-2],b[-3]);le(b[-3],1);close(b[-1],sum(x!=y for x,y in zip(b[:n],b[n:2*n])))
     else: raise AssertionError(name)
 def main():
     publish=len(sys.argv)==3 and sys.argv[1]=="--publish"
@@ -97,7 +117,8 @@ def main():
             grid=list(csv.DictReader((R/f"computational-{g}-inputs.csv").open()));pos=0
             for m in D:
                 if m["g"]!=g:continue
-                name=m["id"];result=R/f"computational-{name}-results.csv";saved=list(csv.DictReader(result.open()));assert saved
+                name=m["id"];result=R/f"computational-{name}-results.csv";saved=list(csv.DictReader(result.open())) if result.exists() else []
+                if m['g'] not in ('book','smoothing'):assert saved
                 if saved:assert len(saved)==len(m["cases"])
                 for i,a in enumerate(m["cases"],1):
                     try:

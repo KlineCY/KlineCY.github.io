@@ -1,4 +1,5 @@
 import math,itertools,datetime,calendar
+from fractions import Fraction
 def ck(b):
     if not b: raise ValueError("outside domain")
 def integer(x,l,h):
@@ -39,6 +40,17 @@ def ranks2(x):
 def bond(a):
     ck(len(a)==6);F,c,m,n,A,y=a;m=integer(m,1,12);n=integer(n,1,120);ck(F>0 and 0<=c<=.2 and m in (1,2,4,12) and 0<=A<1 and -.2<=y<=.5);z=1+y/m;t=[(j+1-A)/m for j in range(n)];v=[(F*c/m+(F if j==n-1 else 0))*math.exp(-m*t[j]*math.log(z)) for j in range(n)]
     return [math.fsum(v),-math.fsum(u*w/z for u,w in zip(t,v)),math.fsum(u*(u+1/m)*w/z**2 for u,w in zip(t,v))]
+def precision(f,q,r,m,p,y,mask):
+    n=len(y);A=[[0.]*n for _ in range(n)];b=[0.]*n;A[0][0]=1/p;b[0]=m/p
+    for i in range(n):
+        if i:
+            A[i-1][i-1]+=f*f/q;A[i][i]+=1/q;A[i-1][i]-=f/q;A[i][i-1]-=f/q
+        if mask[i]:A[i][i]+=1/r;b[i]+=y[i]/r
+    return A,b
+def hmm_input(a):
+    n=integer(a[0],1,12);ck(len(a)==6+n and all(0<v<1 for v in a[1:6]));p=a[1];P=[[a[2],1-a[2]],[a[3],1-a[3]]];e=a[4:6];y=[integer(v,-1,1) for v in a[6:]];return n,p,P,e,y
+def hw(path,p,P,e,y):
+    return (p if path[0] else 1-p)*math.prod(P[i][j] for i,j in zip(path,path[1:]))*math.prod(1 if v<0 else e[j] if v else 1-e[j] for j,v in zip(path,y))
 def compute(name,a):
     ck(len(a)>0 and all(math.isfinite(v) and abs(v)<=1e9 for v in a))
     if name=="tridiagonal-ldlt":
@@ -301,4 +313,45 @@ def compute(name,a):
         for i,k in enumerate(ix):
          h[k]=min(1,max((n-j)*p[ix[j]] for j in range(i+1)));b[k]=min(1,min(n*p[ix[j]]/(j+1) for j in range(i,n)));y[k]=min(1,H*b[k])
         return h+b+y
+    if name=="depth-sweep-ledger":
+        n=integer(a[0],1,100);Q,L=a[1:3];ck(Q>=0 and L>=0 and len(a)==3+2*n);p=a[3:3+n];v=a[3+n:];ck(min(p)>0 and min(v)>=0 and all(x<y for x,y in zip(p,p[1:])));u=[v if x<=L else 0 for x,v in zip(p,v)];s=[0]+list(itertools.accumulate(u));x=[min(Q,b)-min(Q,a) for a,b in zip(s,s[1:])];z=sum(x);C=dot(x,p)
+        return x+[z,Q-z,C,C/z if z else 0,C-z*p[0]]
+    if name=="fifo-queue-event-ledger":
+        n=integer(a[0],1,100);A,O,B=[integer(x,0,100) for x in a[1:4]];ck(len(a)==4+2*n);q=[0]*A+[1]*O+[2]*B;F=0;v=[]
+        for i in range(n):
+         t=integer(a[4+2*i],0,3);z=integer(a[5+2*i],0,100);r=0
+         if t==0:q.extend([2]*z)
+         elif t in (1,2):
+          p=0 if t==1 else 2;ck(q.count(p)>=z)
+          for _ in range(z):q.remove(p)
+         else:F+=q[:z].count(1);r=max(0,z-len(q));q=q[z:]
+         v.extend([q.count(0),q.count(1),q.count(2),F,r])
+        return v
+    if name=="fee-adjusted-venue-routing":
+        n=integer(a[0],1,8);Q=integer(a[1],0,40);ck(len(a)==2+3*n);p=a[2:2+n];f=a[2+n:2+2*n];v=[integer(x,0,6) for x in a[2+2*n:]];ck(all(x>0 and x+y>0 for x,y in zip(p,f)));q=sorted((p[i]+f[i],i) for i in range(n) for _ in range(v[i]))[:Q];x=[sum(i==j for _,j in q) for i in range(n)];P=dot(x,p);F=dot(x,f)
+        return x+[sum(x),Q-sum(x),P+F,P,F]
+    if name=="fifo-prorata-allocation":
+        n=integer(a[0],1,50);Q=integer(a[1],0,100);v=[integer(x,0,100) for x in a[2:]];ck(len(v)==n);T=min(Q,sum(v));s=[0]+list(itertools.accumulate(v));x=[min(T,b)-min(T,a) for a,b in zip(s,s[1:])];z=[Fraction(T*u,sum(v)) for u in v] if sum(v) else [Fraction(0)]*n;y=[int(u) for u in z];k=T-sum(y)
+        for i in sorted(range(n),key=lambda i:-(z[i]-y[i]))[:k]:y[i]+=1
+        return x+y+[T,Q-T,sum(abs(a-b) for a,b in zip(x,y))]
+    if name=="scalar-rts-batch-posterior":
+        n=integer(a[0],1,30);ck(len(a)==6+2*n);f,q,r,m,p=a[1:6];ck(abs(f)<=1 and .01<=q<=10 and .01<=r<=10 and .01<=p<=10 and all(v in (0,1) for v in a[6+n:]));y=a[6:6+n];mask=a[6+n:];M=[];P=[]
+        for k in range(1,n+1):
+         A,b=precision(f,q,r,m,p,y[:k],mask[:k]);z,_=chol(A,b);u,_=chol(A,[float(i==k-1) for i in range(k)]);M.append(z[-1]);P.append(u[-1])
+        A,b=precision(f,q,r,m,p,y,mask);z,_=chol(A,b);v=[chol(A,[float(i==j) for i in range(n)])[0][j] for j in range(n)]
+        return M+P+z+v
+    if name=="smoothed-transition-moments":
+        n=integer(a[0],2,30);ck(len(a)==6+2*n);f,q,r,m,p=a[1:6];ck(abs(f)<=1 and .01<=q<=10 and .01<=r<=10 and .01<=p<=10 and all(v in (0,1) for v in a[6+n:]));y=a[6:6+n];mask=a[6+n:];A,b=precision(f,q,r,m,p,y,mask);z,_=chol(A,b);C=[chol(A,[float(i==j) for i in range(n)])[0] for j in range(n)];c=[C[i][i+1] for i in range(n-1)];e=[(z[i+1]-f*z[i])**2+C[i+1][i+1]+f*f*C[i][i]-2*f*c[i] for i in range(n-1)]
+        return c+e+[sum(e),sum((x-u)**2+C[i][i] for i,(x,u,v) in enumerate(zip(y,z,mask)) if v)]
+    if name=="binary-hmm-forward-backward":
+        n,p,P,e,y=hmm_input(a);f=[];s=[0.]*n;x=[0.]*(4*(n-1))
+        for t in range(1,n+1):
+         z=[(path,hw(path,p,P,e,y[:t])) for path in itertools.product((0,1),repeat=t)];w=sum(v for _,v in z);f.append(sum(v for path,v in z if path[-1])/w)
+        for path,v in z:
+         for i,j in enumerate(path):s[i]+=v*j/w
+         for i,(j,k) in enumerate(zip(path,path[1:])):x[4*i+2*j+k]+=v/w
+        return [math.log(w)]+f+s+x
+    if name=="hmm-viterbi-posterior":
+        n,p,P,e,y=hmm_input(a);z=[(path,hw(path,p,P,e,y)) for path in itertools.product((0,1),repeat=n)];w=sum(v for _,v in z);m=max(v for _,v in z);path=min(path for path,v in z if math.log(v)>=math.log(m)-1e-12);v=hw(path,p,P,e,y);s=[int(sum(v*path[i] for path,v in z)/w>.5+1e-12) for i in range(n)]
+        return list(path)+s+[math.log(v),v/w,hw(s,p,P,e,y)/w,sum(i!=j for i,j in zip(path,s))]
     raise ValueError('unknown model')

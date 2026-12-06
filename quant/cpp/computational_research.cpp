@@ -32,6 +32,10 @@ std::vector<int> ranks2(const V& v){int n=int(v.size());std::vector<int> idx(n),
 bool leap(int y){return y%4==0&&(y%100!=0||y%400==0);}
 int ordinal(int y,int m,int d){int days[]={31,28+(leap(y)?1:0),31,30,31,30,31,31,30,31,30,31};ck(m>=1&&m<=12&&d>=1&&d<=days[m-1]);int z=0;for(int i=1900;i<y;i++)z+=365+leap(i);for(int i=1;i<m;i++)z+=days[i-1];return z+d-1;}
 V bond(const V& a){ck(a.size()==6);double F=a[0],c=a[1],A=a[4],y=a[5];int m=integer(a[2],1,12),n=integer(a[3],1,120);ck(F>0&&c>=0&&c<=.2&&(m==1||m==2||m==4||m==12)&&A>=0&&A<1&&y>=-.2&&y<=.5);double z=1+y/m,P=0,d=0,e=0;for(int j=1;j<=n;j++){double k=j-A,v=(F*c/m+(j==n?F:0))*std::pow(z,-k);P+=v;d-=k*v/(m*z);e+=k*(k+1)*v/(m*m*z*z);}return {P,d,e};}
+struct Kal{V m,p,u,v,j;};
+Kal kal(const V& a){ck(a.size()>=6);int n=integer(a[0],1,30);ck(a.size()==6+2u*n);double f=a[1],q=a[2],r=a[3],m=a[4],p=a[5];ck(std::abs(f)<=1&&q>=.01&&q<=10&&r>=.01&&r<=10&&p>=.01&&p<=10);Kal s;V mp,pp;for(int i=0;i<n;i++){if(i){m*=f;p=f*f*p+q;}mp.push_back(m);pp.push_back(p);if(integer(a[6+n+i],0,1)){double K=p/(p+r);m+=K*(a[6+i]-m);p=p*r/(p+r);}s.m.push_back(m);s.p.push_back(p);}s.u=s.m;s.v=s.p;s.j.resize(n-1);for(int i=n-2;i>=0;i--){double J=s.p[i]*f/pp[i+1];s.j[i]=J;s.u[i]+=J*(s.u[i+1]-mp[i+1]);s.v[i]+=J*J*(s.v[i+1]-pp[i+1]);}return s;}
+struct HMM{double L;V f,s,x;};
+HMM hmm(const V& a){ck(a.size()>=6);int n=integer(a[0],1,12);ck(a.size()==6u+n);for(int i=1;i<=5;i++)ck(a[i]>0&&a[i]<1);double P[2][2]={{a[2],1-a[2]},{a[3],1-a[3]}};auto e=[&](int j,int t){int y=integer(a[6+t],-1,1);return y<0?1.:y?a[4+j]:1-a[4+j];};V f(2*n),b(2*n,1);HMM h{0,{},{},{}};double z=0;for(int t=0;t<n;t++){for(int j=0;j<2;j++)f[2*t+j]=e(j,t)*(t?f[2*t-2]*P[0][j]+f[2*t-1]*P[1][j]:j?a[1]:1-a[1]);z=f[2*t]+f[2*t+1];h.L+=std::log(z);f[2*t]/=z;f[2*t+1]/=z;h.f.push_back(f[2*t+1]);}for(int t=n-2;t>=0;t--){for(int i=0;i<2;i++)b[2*t+i]=P[i][0]*e(0,t+1)*b[2*t+2]+P[i][1]*e(1,t+1)*b[2*t+3];z=b[2*t]+b[2*t+1];b[2*t]/=z;b[2*t+1]/=z;}for(int t=0;t<n;t++){double u=f[2*t]*b[2*t],v=f[2*t+1]*b[2*t+1];h.s.push_back(v/(u+v));if(t<n-1){V x;for(int i=0;i<2;i++)for(int j=0;j<2;j++)x.push_back(f[2*t+i]*P[i][j]*e(j,t+1)*b[2*t+2+j]);z=sum(x);for(double q:x)h.x.push_back(q/z);}}return h;}
 V compute(const std::string& name,const V& a){
 ck(!a.empty());
 if(name=="tridiagonal-ldlt"){
@@ -217,6 +221,30 @@ ck(a.size()==2);int b=integer(a[0],0,100),c=integer(a[1],0,100),n=b+c;if(!n)retu
 }
 if(name=="multiple-testing-adjustments"){
 ck(a.size()>=1);int n=integer(a[0],1,200);ck(a.size()==1u+n);std::vector<int> ix(n);std::iota(ix.begin(),ix.end(),0);for(int i=0;i<n;i++)ck(a[1+i]>=0&&a[1+i]<=1);std::stable_sort(ix.begin(),ix.end(),[&](int i,int j){return a[i+1]<a[j+1];});V h(n),b(n),y(n);double z=0,H=0;for(int i=0;i<n;i++){H+=1./(i+1);z=std::max(z,(n-i)*a[1+ix[i]]);h[ix[i]]=std::min(1.,z);}z=1;for(int i=n-1;i>=0;i--){z=std::min(z,n*a[1+ix[i]]/(i+1));b[ix[i]]=z;y[ix[i]]=std::min(1.,H*z);}return pack(pack(h,b),y);
+}
+if(name=="depth-sweep-ledger"){
+ck(a.size()>=3);int n=integer(a[0],1,100);double Q=a[1],L=a[2];ck(Q>=0&&L>=0&&a.size()==3+2u*n);V x(n);double b=Q,C=0;for(int i=0;i<n;i++){double p=a[3+i],v=a[3+n+i];ck(p>0&&v>=0&&(i==0||p>a[2+i]));if(p<=L){x[i]=std::min(b,v);b-=x[i];C+=p*x[i];}}double z=Q-b;return pack(x,{z,b,C,z?C/z:0,C-z*a[3]});
+}
+if(name=="fifo-queue-event-ledger"){
+ck(a.size()>=4);int n=integer(a[0],1,100),A=integer(a[1],0,100),O=integer(a[2],0,100),B=integer(a[3],0,100);ck(a.size()==4+2u*n);int F=0;V v;for(int i=0;i<n;i++){int t=integer(a[4+2*i],0,3),q=integer(a[5+2*i],0,100),r=0;if(t==0)B+=q;else if(t==1){ck(q<=A);A-=q;}else if(t==2){ck(q<=B);B-=q;}else{int z=std::min(A,q);A-=z;q-=z;z=std::min(O,q);O-=z;F+=z;q-=z;z=std::min(B,q);B-=z;r=q-z;}v.insert(v.end(),{double(A),double(O),double(B),double(F),double(r)});}return v;
+}
+if(name=="fee-adjusted-venue-routing"){
+ck(a.size()>=2);int n=integer(a[0],1,8),Q=integer(a[1],0,40);ck(a.size()==2+3u*n);std::vector<int> ix(n);std::iota(ix.begin(),ix.end(),0);V x(n);for(int i=0;i<n;i++){ck(a[2+i]>0&&a[2+i]+a[2+n+i]>0);integer(a[2+2*n+i],0,6);}std::stable_sort(ix.begin(),ix.end(),[&](int i,int j){return a[2+i]+a[2+n+i]<a[2+j]+a[2+n+j];});int r=Q;double p=0,f=0;for(int i:ix){int q=std::min(r,int(a[2+2*n+i]));x[i]=q;r-=q;p+=q*a[2+i];f+=q*a[2+n+i];}return pack(x,{double(Q-r),double(r),p+f,p,f});
+}
+if(name=="fifo-prorata-allocation"){
+ck(a.size()>=2);int n=integer(a[0],1,50),Q=integer(a[1],0,100);ck(a.size()==2u+n);std::vector<int> v(n),r(n),ix(n);std::iota(ix.begin(),ix.end(),0);int S=0;for(int i=0;i<n;i++){v[i]=integer(a[2+i],0,100);S+=v[i];}int T=std::min(Q,S),l=T,k=T;V x(n),y(n);for(int i=0;i<n;i++){x[i]=std::min(l,v[i]);l-=x[i];if(S){y[i]=T*v[i]/S;r[i]=T*v[i]%S;k-=int(y[i]);}}std::stable_sort(ix.begin(),ix.end(),[&](int i,int j){return r[i]>r[j];});for(int i=0;i<k;i++)y[ix[i]]++;double d=0;for(int i=0;i<n;i++)d+=std::abs(x[i]-y[i]);return pack(pack(x,y),{double(T),double(Q-T),d});
+}
+if(name=="scalar-rts-batch-posterior"){
+auto s=kal(a);return pack(pack(pack(s.m,s.p),s.u),s.v);
+}
+if(name=="smoothed-transition-moments"){
+auto s=kal(a);int n=int(a[0]);ck(n>=2);double f=a[1],z=0,w=0;V c,e;for(int i=0;i<n-1;i++){double u=s.j[i]*s.v[i+1],v=sq(s.u[i+1]-f*s.u[i])+s.v[i+1]+f*f*s.v[i]-2*f*u;c.push_back(u);e.push_back(v);z+=v;}for(int i=0;i<n;i++)if(a[6+n+i])w+=sq(a[6+i]-s.u[i])+s.v[i];return pack(pack(c,e),{z,w});
+}
+if(name=="binary-hmm-forward-backward"){
+auto h=hmm(a);return pack(pack(pack(V{h.L},h.f),h.s),h.x);
+}
+if(name=="hmm-viterbi-posterior"){
+auto h=hmm(a);int n=int(a[0]);double p=a[1],P[2][2]={{a[2],1-a[2]},{a[3],1-a[3]}};auto e=[&](int j,int t){double y=a[6+t],v=a[4+j];return y<0?1.:y?v:1-v;};V d{std::log((1-p)*e(0,0)),std::log(p*e(1,0))};std::vector<unsigned> c{0,1};for(int t=1;t<n;t++){V v(2);std::vector<unsigned>b(2);for(int j=0;j<2;j++){double x=d[0]+std::log(P[0][j]),y=d[1]+std::log(P[1][j]);int i=y>x+1e-12?1:x>y+1e-12?0:c[0]<=c[1]?0:1;v[j]=d[i]+std::log(P[i][j])+std::log(e(j,t));b[j]=2*c[i]+j;}d=v;c=b;}int k=d[1]>d[0]+1e-12?1:d[0]>d[1]+1e-12?0:c[0]<=c[1]?0:1;V x(n),y(n);unsigned u=c[k];for(int i=n-1;i>=0;i--){x[i]=u&1;u>>=1;}double l=0,z=0;for(int i=0;i<n;i++){int j=h.s[i]>.5+1e-12?1:0;y[i]=j;z+=x[i]!=y[i];l+=std::log(e(j,i))+(i?std::log(P[int(y[i-1])][j]):std::log(j?p:1-p));}return pack(pack(x,y),{d[k],std::exp(d[k]-h.L),std::exp(l-h.L),z});
 }
 throw std::invalid_argument("unknown model");
 }
