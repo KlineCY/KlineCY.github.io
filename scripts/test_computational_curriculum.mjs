@@ -18,4 +18,4 @@ for(const page of pages){
 assert.equal(formulas,D.length+E.length);
 console.log(pages.length+' pages; '+formulas+' formula groups; '+links+' local links');
 
-for(const m of D.filter(x=>!['book','smoothing'].includes(x.g))){const file='computational-'+m.id+'-results.csv';assert.ok(fs.existsSync(path.join(dir,file)));const s=fs.readFileSync(path.join(dir,'computational-results.html'),'utf8');assert.ok(s.includes('value="'+m.id+'"')&&s.includes('href="'+file+'"'),m.id);}
+for(const m of D){const file='computational-'+m.id+'-results.csv';assert.ok(fs.existsSync(path.join(dir,file)));const s=fs.readFileSync(path.join(dir,'computational-results.html'),'utf8');assert.ok(s.includes('value="'+m.id+'"')&&s.includes('href="'+file+'"'),m.id);}
