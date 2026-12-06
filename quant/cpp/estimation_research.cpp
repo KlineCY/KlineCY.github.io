@@ -19,6 +19,9 @@ double median(V x){ck(!x.empty());size_t n=x.size()/2;std::nth_element(x.begin()
 double huber(double x,double k){double z=std::abs(x);return z<=k?x*x/2:k*z-k*k/2;}
 struct Mom{int n=0;double x=0,y=0,xx=0,yy=0,xy=0;void add(double u,double v){n++;double dx=u-x,dy=v-y;x+=dx/n;y+=dy/n;xx+=dx*(u-x);yy+=dy*(v-y);xy+=dx*(v-y);}};
 Mom merge(const Mom& a,const Mom& b){Mom m;m.n=a.n+b.n;double w=double(b.n)/m.n,z=double(a.n)*b.n/m.n,dx=b.x-a.x,dy=b.y-a.y;m.x=a.x+w*dx;m.y=a.y+w*dy;m.xx=a.xx+b.xx+z*dx*dx;m.yy=a.yy+b.yy+z*dy*dy;m.xy=a.xy+b.xy+z*dx*dy;return m;}
+struct Mix{int n;double p;V f,g;};
+Mix mix(const V& a){ck(a.size()>=2);int n=integer(a[0],1,100);double p=a[1];ck(a.size()==2+2u*n&&p>=.01&&p<=.99);Mix m{n,p,V(a.begin()+2,a.begin()+2+n),V(a.begin()+2+n,a.end())};for(int i=0;i<n;i++)ck(m.f[i]>=.001&&m.f[i]<=1&&m.g[i]>=.001&&m.g[i]<=1);return m;}
+double ll(const Mix& m,double p){double z=0;for(int i=0;i<m.n;i++)z+=std::log(p*m.f[i]+(1-p)*m.g[i]);return z;}
 V compute(const std::string& name,const V& a){
 ck(!a.empty());
 if(name=="merge-centered-covariance"){
@@ -44,6 +47,30 @@ int n=integer(a[0],3,100);ck(a.size()==1+2u*n);V x(a.begin()+1,a.begin()+1+n),y(
 }
 if(name=="deming-errors-in-variables"){
 ck(a.size()>=2);int n=integer(a[0],3,100);double d=a[1];ck(d>0&&a.size()==2+2u*n);Mom m;for(int i=0;i<n;i++)m.add(a[2+i],a[2+n+i]);double A=m.xx,B=m.yy,C=m.xy;ck(std::abs(C)>1e-8&&A>0);double z=B-d*A,h=std::hypot(z,2*std::sqrt(d)*C),b=z>=0?(z+h)/(2*C):2*d*C/(h-z),r=C/A;auto f=[&](double x){return (B-2*x*C+x*x*A)/(d+x*x);};return {m.y-b*m.x,b,r,f(b),f(r),C*b*b-z*b-d*C};
+}
+if(name=="jackknife-variance-pseudovalues"){
+int n=integer(a[0],3,100);ck(a.size()==1u+n);V x(a.begin()+1,a.end());ck(maxabs(x)<=1e6);Mom m;for(double v:x)m.add(v,v);double t=m.xx/(n-1);V u,j;for(double v:x){double z=(m.xx-double(n)/(n-1)*sq(v-m.x))/(n-2);u.push_back(z);j.push_back(n*t-(n-1)*z);}double q=sum(j)/n,Vr=0;for(double v:j)Vr+=sq(v-q)/(n*(n-1));return pack(pack(pack(V{t},u),j),{q,Vr,(n-1)*(sum(u)/n-t)});
+}
+if(name=="jackknife-ratio-influence"){
+int n=integer(a[0],3,100);ck(a.size()==1+2u*n);V x(a.begin()+1,a.begin()+1+n),y(a.begin()+1+n,a.end());for(double v:y)ck(v>=.1);double X=sum(x),Y=sum(y),t=X/Y,Vr=0,E=0;V j;for(int i=0;i<n;i++){double z=(X-x[i])/(Y-y[i]);j.push_back(n*t-(n-1)*z);E+=sq(x[i]-t*y[i]);}double q=sum(j)/n;for(double v:j)Vr+=sq(v-q)/(n*(n-1));return pack(V{t,q,t-q,Vr,E/(n*(n-1)*sq(Y/n))},j);
+}
+if(name=="empirical-likelihood-mean"){
+ck(a.size()>=2);int n=integer(a[0],3,100);double mu=a[1];ck(a.size()==2u+n);V g;for(int i=0;i<n;i++)g.push_back(a[2+i]-mu);double lo=*std::min_element(g.begin(),g.end()),hi=*std::max_element(g.begin(),g.end());ck(lo<=-1e-6&&hi>=1e-6);double L=-1/hi,U=-1/lo;for(int it=0;it<120;it++){double m=(L+U)/2,z=0;for(double v:g)z+=v/(1+m*v);if(z>0)L=m;else U=m;}double t=(L+U)/2,J=0,C=0;V p;for(double v:g){double q=1+t*v;ck(q>0);J+=2*std::log(q);p.push_back(1/(n*q));C+=p.back()*v;}return pack(p,{std::max(0.,J),t,sum(p)-1,C});
+}
+if(name=="exact-bootstrap-mean-law"){
+int n=integer(a[0],2,6);ck(a.size()==1u+n);std::vector<int> x;for(int i=0;i<n;i++)x.push_back(integer(a[1+i],-10,10));int lo=*std::min_element(x.begin(),x.end()),hi=*std::max_element(x.begin(),x.end()),w=hi-lo;std::vector<long long> f(1,1);for(int i=0;i<n;i++){std::vector<long long> g(f.size()+w);for(size_t j=0;j<f.size();j++)for(int v:x)g[j+v-lo]+=f[j];f=g;}long long N=std::accumulate(f.begin(),f.end(),0LL),c=0;double m=0;for(int v:x)m+=double(v)/n;double E=0,Vr=0,L=0,U=0,k=0;bool l=false,u=false;for(size_t i=0;i<f.size();i++){if(!f[i])continue;double v=lo+double(i)/n;E+=v*f[i]/N;Vr+=sq(v-m)*f[i]/N;c+=f[i];k++;if(!l&&40*c>=N){L=v;l=true;}if(!u&&40*c>=39*N){U=v;u=true;}}return {m,E,Vr,L,U,k};
+}
+if(name=="poisson-exposure-profile"){
+int n=integer(a[0],1,100);ck(a.size()==2+2u*n);double c=a.back();ck(c>=.1&&c<=20);double K=0,E=0;for(int i=0;i<n;i++){K+=integer(a[1+i],0,100);double v=a[1+n+i];ck(v>=.1&&v<=100);E+=v;}ck(K>0);double m=K/E;auto f=[&](double r){return 2*K*(r-1-std::log(r));};double l=0,u=1;for(int i=0;i<120;i++){double z=(l+u)/2;if(f(z)>c)l=z;else u=z;}double L=(l+u)/2;l=1;u=2;while(f(u)<c)u*=2;for(int i=0;i<120;i++){double z=(l+u)/2;if(f(z)<c)l=z;else u=z;}double U=(l+u)/2;return {m,E,K,K/(m*m),m/std::sqrt(K),m*L,m*U,f(L)-c,f(U)-c};
+}
+if(name=="mixture-weight-em-step"){
+auto m=mix(a);double p=m.p;V r;for(int i=0;i<m.n;i++)r.push_back(p*m.f[i]/(p*m.f[i]+(1-p)*m.g[i]));double q=sum(r)/m.n,L=ll(m,p),U=ll(m,q),Q=0,K=0;for(int i=0;i<m.n;i++){double u=r[i],v=q*m.f[i]/(q*m.f[i]+(1-q)*m.g[i]);Q+=u*std::log(q/p)+(1-u)*std::log((1-q)/(1-p));K+=u*std::log(u/v)+(1-u)*std::log((1-u)/(1-v));}return pack(r,{q,L,U,U-L,Q,K});
+}
+if(name=="mixture-weight-mle-kkt"){
+auto m=mix(a);ck([&](){for(int i=0;i<m.n;i++)if(std::abs(m.f[i]-m.g[i])>=.001)return true;return false;}());auto score=[&](double p){double s=0;for(int i=0;i<m.n;i++)s+=(m.f[i]-m.g[i])/(p*m.f[i]+(1-p)*m.g[i]);return s;};double p;if(score(0)<=0)p=0;else if(score(1)>=0)p=1;else{double l=0,u=1;for(int it=0;it<100;it++){double z=(l+u)/2;if(score(z)>0)l=z;else u=z;}p=(l+u)/2;}double s=score(p),I=0;for(int i=0;i<m.n;i++)I+=sq((m.f[i]-m.g[i])/(p*m.f[i]+(1-p)*m.g[i]));double L=ll(m,p),U=ll(m,m.p),K=p==0?std::max(0.,s):p==1?std::max(0.,-s):std::abs(s);return {p,L,s,I,U,L-U,K};
+}
+if(name=="louis-missing-information"){
+auto m=mix(a);double p=m.p,S=0,C=0,I=0,J=0,M=0;for(int i=0;i<m.n;i++){double f=m.f[i],g=m.g[i],z=p*f+(1-p)*g,r=p*f/z,d=(f-g)/z;S+=d;C+=r/p-(1-r)/(1-p);I+=d*d;J+=r/(p*p)+(1-r)/sq(1-p);M+=r*(1-r)/sq(p*(1-p));}return {S,C,I,J,M,J-M-I};
 }
 throw std::invalid_argument("unknown model");
 }
