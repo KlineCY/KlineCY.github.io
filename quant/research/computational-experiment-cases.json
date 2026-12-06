@@ -20411,7 +20411,7 @@
     "inputs": "面值、票息、频次、剩余期数、应计比例、年YTM。",
     "outputs": "反解YTM、全价、应计、净价、解析DV01、中心差分DV01、解析凸性、差分凸性。",
     "f": "DV01=-10^{-4}P'(y),\\quad \\Gamma=P''(y)/P(y),\\quad \\frac{P(y+h)+P(y-h)-2P(y)}{P(y)h^2}\\to\\Gamma",
-    "proof": "以原收益率生成全价，再由单调反解恢复收益率。固定结算比例及现金流，独立上下扰动收益率得到价格中心差分和凸性。净价与全价差等于应计，绝对敏感度不受应计项影响。差分采用1e−5的收益率步长；长久期和小价格可能放大浮点差，测试使用明确的相对与绝对容差。",
+    "proof": "以原收益率生成全价，再由单调反解恢复收益率。固定结算比例及现金流，独立上下扰动收益率得到价格中心差分和凸性。净价与全价差等于应计，绝对敏感度不受应计项影响。差分采用1e−4的收益率步长；长久期和小价格可能放大浮点差，测试使用明确的相对与绝对容差。",
     "cpp": "ck(a.size()==6&&a[5]>-.19&&a[5]<.49);auto x=B(\"regular-coupon-clean-dirty\",a);V z=a;z[5]=x[0];auto r=B(\"coupon-bond-yield-inversion\",z);double h=1e-4;z=a;z[5]+=h;double u=B(\"regular-coupon-clean-dirty\",z)[0];z=a;z[5]-=h;double v=B(\"regular-coupon-clean-dirty\",z)[0];return {r[0],x[0],x[1],x[2],x[5],(v-u)/2,x[4],(u+v-2*x[0])/(x[0]*h*h)};",
     "py": "ck(len(a)==6 and -.19<a[5]<.49);x=B(\"regular-coupon-clean-dirty\",a);h=1e-4;u=bond(a[:5]+[a[5]+h])[0];v=bond(a[:5]+[a[5]-h])[0];return [a[5],x[0],x[1],x[2],x[5],(v-u)/2,x[4],(u+v-2*x[0])/(x[0]*h*h)]",
     "check": "close(b[0],a[5]);close(b[1]-b[2],b[3]);assert math.isclose(b[4],b[5],rel_tol=1e-5,abs_tol=1e-7);assert math.isclose(b[6],b[7],rel_tol=2e-5,abs_tol=1e-6)",
@@ -23518,7 +23518,7 @@
     "outputs": "名义价优先成本、费用调整最优成本、节约、成交量、两种分配向量。",
     "f": "\\Delta=\\sum_i(p_i+f_i)(q_i^{\\rm price}-q_i^{\\rm fee})\\ge0",
     "proof": "统一可用容量和成交目标，名义价格优先视为冻结卖盘深度扫描，费用调整则在相同容量上最小化总成本。两者成交总量必须相同；差值仅来自费用导致的路由排序改变。Python穷举小规模可行成交分配并核对成本下界。该基准不包含成交概率差、延迟和动态盘口冲击。",
-    "cpp": "ck(a.size()>=2);int n=integer(a[0],1,6),Q=integer(a[1],0,30);ck(a.size()==2+3u*n);V z{a[0],a[1],1e9};z.insert(z.end(),a.begin()+2,a.begin()+2+n);z.insert(z.end(),a.begin()+2+2*n,a.end());auto x=B(\"depth-sweep-ledger\",z),y=B(\"fee-adjusted-venue-routing\",a);double c=0;for(int i=0;i<n;i++)c+=x[i]*(a[2+i]+a[2+n+i]);V out{c,y[n+2],c-y[n+2],y[n]};x.resize(n);y.resize(n);return pack(pack(out,x),y);",
+    "cpp": "ck(a.size()>=2);int n=integer(a[0],1,6);integer(a[1],0,30);ck(a.size()==2+3u*n);V z{a[0],a[1],1e9};z.insert(z.end(),a.begin()+2,a.begin()+2+n);z.insert(z.end(),a.begin()+2+2*n,a.end());auto x=B(\"depth-sweep-ledger\",z),y=B(\"fee-adjusted-venue-routing\",a);double c=0;for(int i=0;i<n;i++)c+=x[i]*(a[2+i]+a[2+n+i]);V out{c,y[n+2],c-y[n+2],y[n]};x.resize(n);y.resize(n);return pack(pack(out,x),y);",
     "py": "n=integer(a[0],1,6);Q=integer(a[1],0,30);ck(len(a)==2+3*n);p=a[2:2+n];f=a[2+n:2+2*n];u=[integer(v,0,6) for v in a[2+2*n:]];ck(all(x<y for x,y in zip(p,p[1:])));x=B(\"depth-sweep-ledger\",[n,Q,1e9]+p+u)[:n];y=B(\"fee-adjusted-venue-routing\",a)[:n];T=min(Q,sum(u));cost=lambda z:sum(v*(p[i]+f[i]) for i,v in enumerate(z));c=cost(x);d=min(cost(z) for z in itertools.product(*(range(v+1) for v in u)) if sum(z)==T);ck(abs(cost(y)-d)<1e-8)\nreturn [c,d,c-d,T]+x+y",
     "check": "n=int(a[0]);le(0,b[2]);close(b[2],b[0]-b[1]);close(sum(b[4:4+n]),b[3]);close(sum(b[4+n:]),b[3])",
     "cases": [
