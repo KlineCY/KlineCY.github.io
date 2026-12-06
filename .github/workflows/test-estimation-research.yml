@@ -39,3 +39,27 @@ jobs:
         with:
           python-version: '3.11'
       - run: python scripts/test_estimation_research.py --publish ${{ matrix.group }}
+  integrated:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [g++, clang++]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python scripts/test_estimation_experiments.py ${{ matrix.compiler }}
+  integrated-reference:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [stream, robust, inference, likelihood]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python scripts/test_estimation_experiments.py --publish ${{ matrix.group }}
