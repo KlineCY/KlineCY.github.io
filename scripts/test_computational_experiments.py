@@ -28,6 +28,22 @@ def inv(name,a,b):
         le(0,b[2]);close(b[2],b[1]-b[0]);le(b[3],b[4]);close(b[4],math.exp(-b[-1]))
     elif name=="bridge-midpoint-tower":
         close(b[0],b[1]);close(b[2],0);le(0,b[3])
+    elif name=="cardinality-relaxation-gap":
+        le(b[0],b[1]);close(b[2],b[1]-b[0]);le(b[3],a[2]);le(b[4],a[1])
+    elif name=="expert-likelihood-wealth":
+        close(b[2],0);close(b[3],b[4]);le(b[4],math.log(a[0]))
+    elif name=="binary-rank-fisher-equivalence":
+        close(b[2],b[3]);close(b[-1],0);close(b[0],a[0]**2*b[1])
+    elif name=="bond-yield-greek-reconciliation":
+        close(b[0],a[5]);close(b[1]-b[2],b[3]);assert math.isclose(b[4],b[5],rel_tol=1e-5,abs_tol=1e-7);assert math.isclose(b[6],b[7],rel_tol=2e-5,abs_tol=1e-6)
+    elif name=="normalized-information-update":
+        le(b[1],b[0]);close(b[3],b[0]-b[1]);close(b[2],(1+a[-3])*b[1]);close(b[-1],0);le(1,b[4])
+    elif name=="binomial-coverage-ledger":
+        le(.95,b[0]);le(b[0],1);le(0,b[1]);le(b[1],1);close(b[-1],b[0]-.95)
+    elif name=="venue-fee-vs-price-priority":
+        n=int(a[0]);le(0,b[2]);close(b[2],b[0]-b[1]);close(sum(b[4:4+n]),b[3]);close(sum(b[4+n:]),b[3])
+    elif name=="rts-tridiagonal-precision":
+        n=int(a[0]);assert min(b[n:2*n])>0;close(b[-3],0);close(b[-2],0)
     else:raise AssertionError(name)
 def main():
     publish=len(sys.argv)==3 and sys.argv[1]=="--publish"

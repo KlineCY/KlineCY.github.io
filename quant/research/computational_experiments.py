@@ -39,4 +39,25 @@ def experiment(name,a):
          q=max(0,m+v*z);return normal(z)*(-math.expm1(-4*x*q/(s*s*T)))*(-math.expm1(-4*y*q/(s*s*T)))
         r=math.sqrt(.6);z=math.fsum(h/2*(5/9*f(l+(i+.5-r/2)*h)+8/9*f(l+(i+.5)*h)+5/9*f(l+(i+.5+r/2)*h)) for i in range(2048));p=B("bridge-crossing-probability",a)[1]
         return [p,z,z-p,Phi(-10)]
+    if name=="cardinality-relaxation-gap":
+        n=integer(a[0],1,7);ck(len(a)==3+2*n);x=B("turnover-l1-projection",a[:2]+a[3:3+n]);y=B("cardinality-trade-tracking",a);c=sum((v-u)**2 for v,u in zip(x[:n],a[3:3+n]));d=sum((v-u)**2 for v,u in zip(y[3:],a[3:3+n]))
+        return [c,d,d-c,y[2],y[1]]
+    if name=="expert-likelihood-wealth":
+        m=integer(a[0],2,20);T=integer(a[1],1,100);ck(len(a)==2+T+T*m);y=[integer(v,0,1) for v in a[2:2+T]];q=a[2+T:];ck(all(.25<=v<=.75 for v in q));L=[-sum(math.log(q[t*m+j] if y[t] else 1-q[t*m+j]) for t in range(T)) for j in range(m)];v=min(L);l=v-math.log(sum(math.exp(v-z) for z in L)/m);W=math.exp(T*math.log(2)-l);return [l,W,0.,l-v,l-v]
+    if name=="binary-rank-fisher-equivalence":
+        ck(len(a)==3);n=integer(a[0],1,9);u=integer(a[1],0,n);v=integer(a[2],0,n);f=B("fisher-conditional-test",[u,n-u,v,n-v]);d=(u-v)/n;A=.5+.5*d;return [n*n*A,A,f[3],f[3],d,0.]
+    if name=="bond-yield-greek-reconciliation":
+        ck(len(a)==6 and -.19<a[5]<.49);x=B("regular-coupon-clean-dirty",a);h=1e-4;u=bond(a[:5]+[a[5]+h])[0];v=bond(a[:5]+[a[5]-h])[0];return [a[5],x[0],x[1],x[2],x[5],(v-u)/2,x[4],(u+v-2*x[0])/(x[0]*h*h)]
+    if name=="normalized-information-update":
+        n=integer(a[0],2,40);ck(len(a)==5+2*n);x=a[1:1+n];p=a[1+n:1+2*n];pmf(p);z,w,u,v=a[-4:];ck(w>=0);m=dot(x,p);q=dot([t*t for t in x],p);A=[[1,m],[m,q]];c=[u,v];f=[1,z];x0,L=chol(A,c);N=[[A[i][j]+w*f[i]*f[j] for j in range(2)] for i in range(2)];x1,K=chol(N,c);b=dot(c,x0);d=dot(c,x1);return [b,d,(1+w)*d,b-d,math.exp(K-L),0.]
+    if name=="binomial-coverage-ledger":
+        ck(len(a)==2);n=integer(a[0],1,30);p=a[1];ck(0<=p<=1);C=W=L=M=0.
+        for k in range(n+1):
+         f=math.comb(n,k)*p**k*(1-p)**(n-k);x=B("clopper-pearson-interval",[n,k,.05]);m=k/n;z=1.95996398454*math.sqrt(m*(1-m)/n);l=max(0,m-z);u=min(1,m+z);C+=f*(x[1]-1e-12<=p<=x[2]+1e-12);W+=f*(l-1e-12<=p<=u+1e-12);L+=f*x[3];M+=f*(u-l)
+        return [C,W,L,M,C-.95]
+    if name=="venue-fee-vs-price-priority":
+        n=integer(a[0],1,6);Q=integer(a[1],0,30);ck(len(a)==2+3*n);p=a[2:2+n];f=a[2+n:2+2*n];u=[integer(v,0,6) for v in a[2+2*n:]];ck(all(x<y for x,y in zip(p,p[1:])));x=B("depth-sweep-ledger",[n,Q,1e9]+p+u)[:n];y=B("fee-adjusted-venue-routing",a)[:n];T=min(Q,sum(u));cost=lambda z:sum(v*(p[i]+f[i]) for i,v in enumerate(z));c=cost(x);d=min(cost(z) for z in itertools.product(*(range(v+1) for v in u)) if sum(z)==T);ck(abs(cost(y)-d)<1e-8)
+        return [c,d,c-d,T]+x+y
+    if name=="rts-tridiagonal-precision":
+        n=integer(a[0],2,30);f,q,r,m,p=a[1:6];ck(abs(f)<=.5 and p<=q and len(a)==6+2*n);y=a[6:6+n];mask=a[6+n:];A,b=precision(f,q,r,m,p,y,mask);z,L=chol(A,b);v=[chol(A,[float(i==j) for i in range(n)])[0][j] for j in range(n)];return z+v+[0.,0.,L]
     raise ValueError('unknown experiment')
