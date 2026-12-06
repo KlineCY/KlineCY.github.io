@@ -3,7 +3,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import katex from 'katex';
 const dir=path.resolve('quant/research'),D=JSON.parse(fs.readFileSync(path.join(dir,'estimation-cases.json'),'utf8')),groups=[...new Set(D.map(m=>m.g))];
-const pages=['estimation-research.html',...groups.map(g=>'estimation-'+g+'.html'),...D.map(m=>'estimation-'+m.id+'.html')];
+const pages=['estimation-results.html','estimation-research.html',...groups.map(g=>'estimation-'+g+'.html'),...D.map(m=>'estimation-'+m.id+'.html')];
 let formulas=0,links=0;
 for(const page of pages){
  const s=fs.readFileSync(path.join(dir,page),'utf8');
@@ -16,3 +16,5 @@ for(const page of pages){
 }
 assert.equal(formulas,D.length);
 console.log(pages.length+' pages; '+formulas+' formula groups; '+links+' local links');
+
+const rs=fs.readFileSync(path.join(dir,'estimation-results.html'),'utf8');for(const m of D){const p='estimation-'+m.id+'-results.csv';assert.ok(fs.existsSync(path.join(dir,p)));assert.ok(rs.includes('value="'+m.id+'"')&&rs.includes('href="'+p+'"'),m.id);}
