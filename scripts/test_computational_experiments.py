@@ -54,7 +54,7 @@ def main():
         for m in E:
             if publish and m["g"]!=sys.argv[2]:continue
             name=m["id"];grid=list(csv.DictReader((R/f"computational-experiment-{name}-inputs.csv").open()));assert len(grid)==len(m["cases"])
-            result=R/f"computational-experiment-{name}-results.csv";saved=list(csv.DictReader(result.open())) if result.exists() else []
+            result=R/f"computational-experiment-{name}-results.csv";saved=list(csv.DictReader(result.open()));assert saved
             if saved:assert len(saved)==len(grid)
             for i,a in enumerate(m["cases"],1):
                 try:
