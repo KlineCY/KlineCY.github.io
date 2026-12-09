@@ -2,10 +2,15 @@
   --q-nav-width: 14rem;
   --q-gutter: clamp(1rem, 3vw, 3.25rem);
   --q-type: "Times New Roman", SimSun, "Songti SC", serif;
-  --q-ink: #1b2633;
-  --q-muted: #4b5967;
-  --q-rule: #d6dce2;
-  --q-link: #184e79;
+  --q-ink: #102a43;
+  --q-rule: #d9e2ec;
+  --q-link: #1d5d8f;
+  --q-nav-surface: #102a43;
+  --q-nav-panel: #18364f;
+  --q-nav-rule: #3c5870;
+  --q-nav-title: #eaf4fa;
+  --q-nav-text: #d7e6f0;
+  --q-nav-accent: #d89b3d;
 }
 
 html { scroll-behavior: auto !important; scrollbar-gutter: stable; }
@@ -22,9 +27,9 @@ html { scroll-behavior: auto !important; scrollbar-gutter: stable; }
   overscroll-behavior: contain;
   overflow-anchor: none;
   scrollbar-gutter: stable;
-  border-right: 1px solid var(--q-rule);
-  background: #fff;
-  color: var(--q-ink);
+  border-right: 1px solid var(--q-nav-rule);
+  background: var(--q-nav-surface);
+  color: #e5f0f8;
   font: .9375rem/1.55 var(--q-type);
 }
 
@@ -33,14 +38,21 @@ html { scroll-behavior: auto !important; scrollbar-gutter: stable; }
 #quantSidebar .q-brand {
   display: block;
   margin: 0 .45rem 1rem;
-  color: var(--q-ink);
+  color: #fff;
   font: 700 1.5rem/1.3 var(--q-type);
   text-decoration: none;
 }
 
 #quantSidebar .q-nav-group {
   margin: 0;
-  border-top: 1px solid var(--q-rule);
+  border-top: 1px solid var(--q-nav-rule);
+  background: var(--q-nav-panel);
+}
+
+#quantSidebar .q-nav-group[open] { background: #1a3952; border-color: #617c91; }
+#quantSidebar .q-nav-group:has(.q-nav-title.is-active) > summary {
+  background: #2b506a;
+  box-shadow: inset 4px 0 var(--q-nav-accent);
 }
 
 #quantSidebar .q-nav-group > summary,
@@ -63,23 +75,24 @@ html { scroll-behavior: auto !important; scrollbar-gutter: stable; }
   flex: 1;
   padding: .25rem 0;
   min-width: 0;
-  color: var(--q-ink);
+  color: var(--q-nav-title);
   text-decoration: none;
   overflow-wrap: anywhere;
 }
 
 #quantSidebar .q-nav-title.is-active,
 #quantSidebar .q-home-link.is-active {
-  color: var(--q-link);
+  color: #fff;
   font-weight: 700;
   text-decoration: underline;
+  text-decoration-color: var(--q-nav-accent);
   text-underline-offset: .2em;
 }
 
 #quantSidebar .q-chevron,
 #quantSidebar .q-sub-chevron {
   flex: 0 0 1.65rem;
-  color: var(--q-muted);
+  color: var(--q-nav-title);
   text-align: center;
   font-size: .875rem;
 }
@@ -88,14 +101,17 @@ html { scroll-behavior: auto !important; scrollbar-gutter: stable; }
 #quantSidebar .q-nav-subgroup[open] > summary .q-sub-chevron,
 #quantSidebar .q-sub-toggle[aria-expanded="true"] .q-sub-chevron {
   transform: rotate(90deg);
+  color: #f4cf83;
 }
 
 #quantSidebar .q-nav-items,
 #quantSidebar .q-nav-leaves {
   margin: 0 0 .65rem .42rem;
   padding: 0 0 0 .55rem;
-  border-left: 1px solid var(--q-rule);
+  border-left: 1px solid #66869e;
 }
+
+#quantSidebar .q-nav-items { background: #17334a; }
 
 #quantSidebar .q-nav-group:not([open]) > .q-nav-items,
 #quantSidebar .q-nav-subgroup:not([open]) > .q-nav-leaves,
@@ -110,7 +126,7 @@ html { scroll-behavior: auto !important; scrollbar-gutter: stable; }
   min-height: 2rem;
   margin: 0;
   padding: .33rem .35rem;
-  color: var(--q-muted);
+  color: var(--q-nav-text);
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -122,25 +138,36 @@ html { scroll-behavior: auto !important; scrollbar-gutter: stable; }
 }
 
 #quantSidebar button.q-sub-toggle { display: flex; }
-#quantSidebar .q-nav-subgroup { border-top: 1px solid var(--q-rule); }
+#quantSidebar .q-nav-subgroup { border-top: 1px solid #3c5a72; }
 #quantSidebar .q-nav-subgroup > summary { font-size: .875rem; }
-#quantSidebar .q-menu-count { float: right; padding-left: .33rem; }
-#quantSidebar .q-nav-items :is(.active, .chosen) { color: var(--q-link); font-weight: 700; }
-#quantSidebar :is(a, button):hover { color: var(--q-link); text-decoration: underline; }
+#quantSidebar .q-nav-leaves :is(a, button) { color: #bed5e5; }
+#quantSidebar .q-menu-count { float: right; padding-left: .33rem; color: #b7cede; }
+#quantSidebar .q-nav-items :is(.active, .chosen) {
+  color: #fff;
+  background: #365a73;
+  font-weight: 700;
+}
+#quantSidebar .q-nav-items .active { box-shadow: inset 3px 0 var(--q-nav-accent); }
+#quantSidebar :is(a, button):hover { color: #fff; text-decoration: underline; text-decoration-color: var(--q-nav-accent); }
+#quantSidebar .q-nav-items :is(a, button):hover { background: #365a73; }
+#quantSidebar .q-nav-subgroup > summary:hover,
+#quantSidebar button.q-sub-toggle:hover { background: #284c65; }
+#quantSidebar :focus-visible { outline: 2px solid var(--q-nav-accent); outline-offset: 2px; }
 
 #quantSidebar .q-home-link {
   display: block;
   margin: 0;
   padding: .6rem .35rem;
-  border-top: 1px solid var(--q-rule);
-  color: var(--q-ink);
+  border-top: 1px solid #58758c;
+  background: #203f57;
+  color: #deebf4;
   text-decoration: none;
 }
 
+#quantSidebar .q-home-link:hover { background: #31536e; }
+
 body:has(#quantSidebar) {
   margin: 0;
-  background: #fff;
-  color: var(--q-ink);
   font: 1rem/1.75 var(--q-type);
 }
 
@@ -158,7 +185,6 @@ body:has(#quantSidebar) .research-lesson p { max-width: 54rem; }
 body:has(#quantSidebar) :is(main, .math-main, .atlas-main, .workspace) { overflow-wrap: anywhere; }
 body:has(#quantSidebar) :is(main, .math-main, .atlas-main, .workspace) :is(h1, h2, h3, h4) {
   font-family: var(--q-type) !important;
-  color: var(--q-ink);
   letter-spacing: normal;
   line-height: 1.3;
 }
@@ -177,12 +203,10 @@ body:has(#quantSidebar) :is(.hero, .atlas-hero) h1 {
 
 body:has(#quantSidebar) :is(.hero, .atlas-hero) h1 :is(i, em, span) {
   font-style: normal;
-  color: var(--q-muted);
 }
 
 body:has(#quantSidebar) :is(.hero, .atlas-hero) p {
   max-width: 47rem;
-  color: var(--q-muted);
   font-size: 1rem;
   line-height: 1.7;
 }
@@ -197,9 +221,7 @@ body:has(#quantSidebar) :is(main, .math-main, .atlas-main, .workspace) :is(butto
 
 body:has(#quantSidebar) :is(main, .math-main, .atlas-main) :is(.stat, .top-stat, .metric) b { font-family: var(--q-type); }
 body:has(#quantSidebar) :is(main, .math-main, .atlas-main) :is(.stat, .top-stat, .metric, .card, .strategy, .atlas-toc, .atlas-lesson, .department) {
-  border-color: var(--q-rule);
   border-radius: .28rem;
-  box-shadow: none;
 }
 
 body:has(#quantSidebar) :is(.cards, .strategy-grid, .stat-grid, .metrics) { gap: .8rem; }
@@ -219,18 +241,9 @@ body:has(#quantSidebar) .top-stats .top-stat {
 }
 body:has(#quantSidebar) .top-stats .top-stat:last-child { border-right: 0; }
 body:has(#quantSidebar) .top-stats .top-stat b { font-size: clamp(1.2rem, 2vw, 1.55rem); }
-body:has(#quantSidebar) :is(main, .math-main, .atlas-main) .notice {
-  background: transparent;
-  border-color: var(--q-rule);
-  color: var(--q-muted);
-}
-body:has(#quantSidebar) :is(.main, .wrap, .workspace, .math-main, .atlas-main, .research-lesson) :is(table, tr, th, td) {
-  background: transparent !important;
-}
 
 body:has(#quantSidebar) :is(.katex-display, .equation, pre) { max-width: 100%; overflow-x: auto; }
 body:has(#quantSidebar) :is(.math-grid, .atlas-layout) :is(#article, .atlas-lesson) { min-width: 0; }
-body:has(#quantSidebar) :focus-visible { outline: 2px solid #185789; outline-offset: 3px; }
 
 .q-site-menu-toggle { display: none; }
 
@@ -263,7 +276,7 @@ body:has(#quantSidebar) :focus-visible { outline: 2px solid #185789; outline-off
     max-height: min(65dvh, 36rem);
     margin-inline: var(--q-gutter);
     padding: .5rem .65rem;
-    border: 1px solid var(--q-rule);
+    border: 1px solid var(--q-nav-rule);
   }
   #quantSidebar.q-site-menu-collapsible:not(.q-site-menu-expanded) { display: none; }
   #quantSidebar .q-nav-title { padding-block: .55rem; }
@@ -275,13 +288,13 @@ body:has(#quantSidebar) :focus-visible { outline: 2px solid #185789; outline-off
     margin: .75rem var(--q-gutter) .35rem;
     padding: .45rem .9rem;
     min-height: 44px;
-    color: var(--q-ink);
-    background: #fff;
-    border: 1px solid var(--q-rule);
+    border-width: 1px;
+    border-style: solid;
     border-radius: .25rem;
     font: .9375rem/1.35 var(--q-type);
     cursor: pointer;
   }
+  .q-site-menu-toggle { color: #fff; background: var(--q-nav-surface); border-color: var(--q-nav-rule); }
   body:has(#quantSidebar) :is(.main, .wrap, .workspace, .math-main, .atlas-main, .research-lesson) {
     margin-inline: 0;
     padding-inline: var(--q-gutter);
