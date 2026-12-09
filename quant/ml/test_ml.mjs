@@ -15,7 +15,7 @@ for(const id of ["quantSidebar","atlas-search","atlas-topic","atlas-clear","atla
  assert(html.includes('id="'+id+'"'),"Published reader control missing "+id);
 assert.match(html,/src="\.\/atlas\.js\?v=[0-9]{8}"/,
  "Published Atlas script resource missing");
-assert(nav.includes('["ml","机器学习 Machine Learning"]'),"Global site curriculum navigation missing");
+assert(nav.includes('["ml","机器学习"]'),"Global site curriculum navigation missing");
 assert(atlas.includes("loadArchive")&&atlas.includes("renderMath")&&atlas.includes("copyText"),
  "Atlas reading and equation/clipboard controls missing");
 assert(atlas.includes("applyDepth")&&atlas.includes('fetchAtlasJson("./atlas-depth-manifest.json"'),

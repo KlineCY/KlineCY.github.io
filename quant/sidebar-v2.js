@@ -11,16 +11,16 @@
   const groups=[
     ["companies","量化公司"],
     ["assets","金融资产分类"],
-    ["feeds","核心数据源 Data Feeds"],
+    ["feeds","量化数据源"],
     ["research","策略研究与回测"],
     ["audit","研究设计与实证验证"],
     ["cpp","C++ 量化研究工具"],
-    ["wiki","量化百科 Wiki"],
-    ["math","量化数学 Mathematics"],
-    ["ml","机器学习 Machine Learning"],
-    ["papers","每周机器学习论文"],
+    ["wiki","量化百科"],
+    ["math","量化数学"],
+    ["ml","机器学习"],
+    ["papers","量化研究文献"],
     ["rankings","学术排名与资源"],
-    ["news","全球宏观 News"]
+    ["news","全球宏观新闻"]
   ];
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const alpha=(a,b)=>String(a).localeCompare(String(b),"en",{sensitivity:"base"});
@@ -109,7 +109,7 @@
       '<a class="q-menu-link" href="'+route("research")+'fund-portfolio-economics.html">基金资金、容量与风险平价</a>'+
       '<a class="q-menu-link" href="'+route("research")+'portfolio-path-and-margin.html">净值路径、杠杆与保证金</a>'+
       '<a class="q-menu-link" href="'+route("research")+'credit-derivatives-lab.html">信用衍生品与期货清算</a>'+
-      subsection("researchStrategyNav","按策略选择","strategyChoices",page==="research"),
+      subsection("researchStrategyNav","按策略选择","strategyChoices"),
     audit:
       '<a class="q-menu-link" href="'+route("audit")+'evidence-selection.html">多重检验、模型选择与回测过拟合</a>'+
       '<a class="q-menu-link" href="'+route("audit")+'evidence-causal.html">面板政策识别、局部设计与结构分解</a>'+
@@ -198,7 +198,9 @@
       subsection("topicNewsNav","按消息类型","newsTopicChoices")
   };
   host.innerHTML=
-    '<a class="q-brand" href="'+home+'">Kline<span>.</span></a>'+
+    '<a class="q-brand" href="'+route("companies")+'">Kline Quant</a>'+
+    '<a class="q-home-link" href="'+route("research-links")+'">跨板块研究专题</a>'+
+    '<a class="q-home-link" href="'+route("research")+'library.html">研究资料目录</a>'+
     '<nav class="q-nav-tree" aria-label="量化研究一级目录">'+
        groups.map(([id,label])=>
          '<details class="q-nav-group" data-group="'+id+'" '+(id===page?"open":"")+'>'+
@@ -207,8 +209,48 @@
            '<div class="q-nav-items">'+staticMenu[id]+'</div>'+
          '</details>').join("")+
     '</nav>'+
-    '<a class="q-home-link" href="'+route("research-links")+'">跨板块研究专题</a>'+
-    '<a href="'+home+'" class="q-home-link">返回个人主页 <span aria-hidden="true">↗</span></a>';
+    '<a href="'+home+'" class="q-home-link">个人主页</a>';
+  for (const menu of host.querySelectorAll(".q-nav-group > .q-nav-items")) {
+    const links = Array.from(menu.children).filter(el => el.matches("a.q-menu-link"));
+    if (links.length <= 6) continue;
+    const group = document.createElement("details");
+    group.className = "q-nav-subgroup";
+    const summary = document.createElement("summary");
+    summary.textContent = "专题与资料";
+    const list = document.createElement("div");
+    list.className = "q-nav-leaves";
+    group.append(summary, list);
+    menu.append(group);
+    list.append(...links.slice(4));
+    group.open = links.slice(4).some(a => new URL(a.href).pathname === location.pathname);
+  }
+  if (!document.getElementById("course-site-nav-toggle")) {
+    const button = document.createElement("button");
+    button.className = "q-site-menu-toggle";
+    button.type = "button";
+    button.textContent = "展开站点导航";
+    button.setAttribute("aria-controls", host.id);
+    button.setAttribute("aria-expanded", "false");
+    host.before(button);
+    host.classList.add("q-site-menu-collapsible");
+    const setExpanded = open => {
+      button.setAttribute("aria-expanded", String(open));
+      button.textContent = open ? "收起站点导航" : "展开站点导航";
+      host.classList.toggle("q-site-menu-expanded", open);
+    };
+    button.addEventListener("click", () => setExpanded(button.getAttribute("aria-expanded") === "false"));
+    host.addEventListener("keydown", event => {
+      if (event.key === "Escape" && window.matchMedia("(max-width:820px)").matches &&
+          host.classList.contains("q-site-menu-expanded")) {
+        setExpanded(false);
+        button.focus();
+        event.preventDefault();
+      }
+    });
+    window.matchMedia("(max-width:820px)").addEventListener("change", event => {
+      if (!event.matches) setExpanded(false);
+    });
+  }
   // A summary opens/closes its own subtree; clicking the title navigates.
   host.querySelectorAll(".q-nav-group > summary > a").forEach(a=>{
     a.addEventListener("click",e=>e.stopPropagation());
