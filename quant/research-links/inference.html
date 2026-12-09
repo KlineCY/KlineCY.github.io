@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>配对预测损失与区块符号检验｜Kline Quant</title>
+<link rel="stylesheet" href="../sidebar-v2.css">
+<link rel="stylesheet" href="../research-links/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+</head>
+<body>
+<aside id="quantSidebar" class="sidebar" data-page="research" aria-label="量化分类导航"></aside>
+<script src="../sidebar-v2.js"></script>
+<main class="research-lesson" id="research-lesson">
+<header><p><a href="./">专题目录</a>　<a href="../audit/index.html">研究验证</a></p><h1>配对预测损失与区块符号检验</h1><p>比较两套预测时，先在相同记录上配对，再决定哪一级的随机变换符合假设。用整组符号翻转能保留组内共同冲击，并可以清楚写出精确性所依赖的条件。</p></header>
+<nav aria-label="本页目录"><ul><li><a href="#section-1">配对是统计量的一部分</a></li><li><a href="#section-2">为何逐组翻转可产生精确检验</a></li><li><a href="#section-3">可达显著性与功效</a></li><li><a href="#section-4">算例与组合预测检验</a></li></ul></nav><section id="section-1"><h2>配对是统计量的一部分</h2>
+<p>给定两个冻结模型，定义\(d_i=\ell_{A,i}-\ell_{B,i}\)，并把同一实验组内的差值加总为\(D_g\)。例如，组内可包含同一日期的所有资产，每个差值基于当时可见信息和同一个已成熟标签。若每条观测同权，计算组总和与直接计算整体总和等价。若希望每组同权，改用组均值并同时修改所代表的总体量。</p>
+<div class="equation" tabindex="0">$$D_g=\sum_{i\in g}d_i,\qquad T(D)=\left|\sum_{g=1}^G D_g\right|.$$</div>
+<p>上述符号约定下，\(d_i&gt;0\)代表模型A损失更高。双侧统计量丢弃方向，因此应同时展示带符号的平均差和其计量单位。</p>
+</section>
+<section id="section-2"><h2>为何逐组翻转可产生精确检验</h2>
+<p>对每组独立乘正负一，所有符号向量构成一个含\(2^G\)个元素的变换群。零假设要求联合分布在该群作用下不变，例如各组独立且各自关于零对称。条件于变换轨道后，观测统计量的秩可用轨道上的同一统计量检验。将并列值计入尾部给出离散且控制水平的概率。</p>
+<div class="equation" tabindex="0">$$p=2^{-G}\sum_{\varepsilon\in\{-1,1\}^G}\mathbf1\{T(\varepsilon\odot D)\ge T(D)\}.$$</div>
+<p>只有零均值不能推出联合符号不变。两个相邻区块共享跨区间标签或同一个长期冲击时，独立翻转各块会改变原有依赖结构。分块留住组内依赖，但必须另行说明为什么组间翻转可以成立。</p>
+</section>
+<section id="section-3"><h2>可达显著性与功效</h2>
+<p>取绝对值的统计量下，观测符号与其全部取反的符号必然取得同样大小，因此精确双侧尾概率至少为\(2^{1-G}\)。例如只有五组时，即使所有组同向且没有额外并列，最小值也为\(0.0625\)。增加每个组内的记录可能改变统计量大小，独立符号数仍由组数决定。</p>
+<div class="equation" tabindex="0">$$p_{\min}\ge 2^{1-G},\qquad G\ge 1.$$</div>
+<p>大规模实验可考虑随机抽取合法变换，并把观测对应的恒等变换计入尾部概率。采用事前固定的区块方案与统计量，并展示区块定义的经济依据。任意选择区块以求最小概率会非法使用测试结果。</p>
+</section>
+<section id="section-4"><h2>算例与组合预测检验</h2>
+<p>四组差值为\(3,2,1,0\)，观测绝对总差为\(6\)。前三个符号同向时才达到六，最后一个符号正负均可，所以十六项变换有四项进入尾部，得到\(p=0.25\)。删去零值组也得到相同概率，因为分子和分母各减半。示例使用整数差值，避免浮点取整影响边界并列。</p>
+<p>若将该方法用于比较两个多资产风险模型，可以按事前划分的独立实验组汇总联合评分差。报告每组损失差、总体平均差及组数。如果只能建立序列平稳性一类较弱依据，可改用对应依赖假设的推断方法，并保留相同的配对设计。</p>
+</section>
+<section><h2>参考文献</h2><ul><li><a href="https://link.springer.com/article/10.1007/s11749-017-0571-1">Hemerik, J., &amp; Goeman, J. (2018). Exact testing with random permutations.</a></li></ul></section>
+<section><h2>相关课程</h2><ul><li><a href="../audit/system-permutation-randomization.html">随机化与置换推断</a></li><li><a href="ml.html">概率评分与分箱误差</a></li></ul></section>
+<section><h2>可下载算例</h2><p><a href="research_examples.py">Python</a>　<a href="research_examples.cpp">C++17</a>　<a href="examples.html">数值结果与字段</a></p></section>
+</main>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script defer src="../research-links/math.js"></script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>协方差收缩与最小方差权重的敏感度｜Kline Quant</title>
+<link rel="stylesheet" href="../sidebar-v2.css">
+<link rel="stylesheet" href="../research-links/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+</head>
+<body>
+<aside id="quantSidebar" class="sidebar" data-page="research" aria-label="量化分类导航"></aside>
+<script src="../sidebar-v2.js"></script>
+<main class="research-lesson" id="research-lesson">
+<header><p><a href="./">专题目录</a>　<a href="../math/index.html">量化数学与统计</a></p><h1>协方差收缩与最小方差权重的敏感度</h1><p>协方差的估计误差会沿着矩阵求解传到权重。两资产模型让这一传导可直接计算，并说明何时收缩估计能缓解持仓不稳定。</p></header>
+<nav aria-label="本页目录"><ul><li><a href="#section-1">从协方差到自融资方向</a></li><li><a href="#section-2">小曲率为何放大误差</a></li><li><a href="#section-3">收缩怎样改变曲率</a></li><li><a href="#section-4">算例与研究应用</a></li></ul></nav><section id="section-1"><h2>从协方差到自融资方向</h2>
+<p>设同一持有期的两项收益方差分别为\(a,b\)，协方差为\(c\)。组合权重为\((w,1-w)\)，允许卖空。将组合收益写成\(R_2+w(R_1-R_2)\)，方差是关于\(w\)的二次函数，其二阶导数等于两倍价差收益的方差。只要该方差为正，最优权重唯一。</p>
+<div class="equation" tabindex="0">$$D=a+b-2c,\qquad V(w)=b+2(c-b)w+Dw^2,\qquad w_*=(b-c)/D.$$</div>
+<p>若协方差矩阵半正定且\(D=0\)，价差收益的中心化部分恒为零，每个满足预算的权重给出相同方差。若增加多头限制，则把无约束解投影到\([0,1]\)，边界上的敏感度因此会出现折点。</p>
+</section>
+<section id="section-2"><h2>小曲率为何放大误差</h2>
+<p>固定两个方差，对协方差求导。分子的一阶变化为\(-dc\)，分母的一阶变化为\(-2dc\)。整理商的微分后，得到协方差扰动对最优权重的局部作用。只有在\(D&gt;0\)且路径仍处于可行协方差域时，这个导数才描述可实现的参数扰动。</p>
+<div class="equation" tabindex="0">$$\frac{\partial w_*}{\partial c}=\frac{b-a}{D^2}.$$</div>
+<p>当方差相同且\(D&gt;0\)时，最优权重恒为一半，所以仅凭条件数很大无法推断每个持仓都不稳定。高维问题同样需要考察扰动在预算约束允许的方向上如何投影。尺度一致的分析要同时报告权重变化和方差变化。</p>
+</section>
+<section id="section-3"><h2>收缩怎样改变曲率</h2>
+<p>向平均方差乘单位阵收缩时，特征向量保持不变，各特征值沿直线移向平均值。在平均方差为正且收缩强度为正时，最小特征值获得正下界。对两资产，价差方向的曲率向\(a+b\)移动，权重向一半移动。</p>
+<div class="equation" tabindex="0">$$S_\gamma=(1-\gamma)S+\gamma\frac{\operatorname{tr}S}{2}I,\qquad D_\gamma=(1-\gamma)D+\gamma(a+b),\qquad w_\gamma-\tfrac12=\frac{(1-\gamma)(b-a)}{2D_\gamma}.$$</div>
+<p>固定\(\gamma\)是在分析估计误差如何传导。Ledoit与Wolf的估计量还涉及从样本确定收缩强度，其理论目标使用协方差矩阵损失。组合研究可另行比较滚动权重、换手与时间外方差，三者各自衡量不同后果。</p>
+</section>
+<section id="section-4"><h2>算例与研究应用</h2>
+<p>取\((a,b,c)=(1,4,1.8)\)。未收缩时\(D=1.4\)，第一个权重约为\(1.5714\)。取\(\gamma=0.5\)后，协方差变为\(0.9\)、两个方差为\(1.75,3.25\)，于是\(D_\gamma=3.2\)，权重约为\(0.7344\)。这里原解包含对第二项资产的卖空，收缩后该卖空消失。数值以同一单位计量，是代数示例。</p>
+<p>若目标组合有卖空、杠杆与单名限额，可将估计误差分析拆成限额内的导数和跨活跃约束的离散变化。组合接近杠杆上限时，比较两组目标权重的差值还能给出所需交易量，再交由交易成本课程判断有多少调整值得执行。</p>
+</section>
+<section><h2>参考文献</h2><ul><li><a href="https://doi.org/10.1016/S0047-259X(03)00096-4">Ledoit, O., &amp; Wolf, M. (2004). A well-conditioned estimator for large-dimensional covariance matrices.</a></li></ul></section>
+<section><h2>相关课程</h2><ul><li><a href="../research/estimation-theory-stream.html">流式协方差与正交分解</a></li><li><a href="portfolio.html">带交易成本的组合调整</a></li></ul></section>
+<section><h2>可下载算例</h2><p><a href="research_examples.py">Python</a>　<a href="research_examples.cpp">C++17</a>　<a href="examples.html">数值结果与字段</a></p></section>
+</main>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script defer src="../research-links/math.js"></script>
+</body>
+</html>

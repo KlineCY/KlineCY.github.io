@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>历史数据修订如何改变交易信号｜Kline Quant</title>
+<link rel="stylesheet" href="../sidebar-v2.css">
+<link rel="stylesheet" href="../research-links/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+</head>
+<body>
+<aside id="quantSidebar" class="sidebar" data-page="research" aria-label="量化分类导航"></aside>
+<script src="../sidebar-v2.js"></script>
+<main class="research-lesson" id="research-lesson">
+<header><p><a href="./">专题目录</a>　<a href="../feeds/index.html">数据工程</a></p><h1>历史数据修订如何改变交易信号</h1><p>点时连接保留决策当时可见的版本。把版本差额继续传入信号与交易阈值，可以定位一次历史重跑差异从哪个观测期开始。</p></header>
+<nav aria-label="本页目录"><ul><li><a href="#section-1">观察期、公布时点与接收时点</a></li><li><a href="#section-2">把重跑差异按观测期分解</a></li><li><a href="#section-3">信号到交易的非线性</a></li><li><a href="#section-4">算例与输入契约</a></li></ul></nav><section id="section-1"><h2>观察期、公布时点与接收时点</h2>
+<p>一条记录至少包含观测期\(t\)、公布时点\(r\)、系统接收时点\(a\)、版本序号\(v\)和数值。公布时点刻画数据提供方何时发布，接收时点刻画研究系统何时可以使用。在统一时区与交易日历后，本文用两者中的较晚者定义可用时点\(u\)。当数据系统没有细粒度接收日志时，对盘中回测必须采用已知最迟可用的口径或改用更粗的决策时钟。</p>
+<div class="equation" tabindex="0">$$u_{t,v}=\max(r_{t,v},a_{t,v}),\qquad v_*(t;d)=\underset{v:\ u_{t,v}\le d}{\arg\max}\,(u_{t,v},v).$$</div>
+<p>最大值按可用时点和版本序号的字典序选取。此处假定序号能够按入库合同解开同一时点的并列。缺少任何合格版本时保留缺失状态。ALFRED的历史版本日期是数据源给出的日级信息，无法单独建立交易系统的盘中接收时序。</p>
+</section>
+<section id="section-2"><h2>把重跑差异按观测期分解</h2>
+<p>冻结模型权重和观察窗口。用决策时可见的历史向量与后来版本重跑同一个线性打分。线性使差值可以逐个观测期完整加总，每一项都能回溯到对应版本与接收时点。</p>
+<div class="equation" tabindex="0">$$f_d=\alpha+\sum_t\beta_t x_{t,v_*(t;d)},\qquad f_{\rm late}-f_d=\sum_t\beta_t(x_{t,\rm late}-x_{t,v_*(t;d)}).$$</div>
+<p>冻结权重十分关键。若重新训练，指标差异包括输入修订和参数变化。可以比较三条路径：原版本与原模型、修订版本与原模型、修订版本与重新训练的模型。第二条减第一条是输入效应，第三条减第二条是在给定修订输入下的参数效应。两步路径的位置交换通常会改变归因。</p>
+</section>
+<section id="section-3"><h2>信号到交易的非线性</h2>
+<p>假定规则只在\(f&gt;\tau\)时持有一单位。若两个信号位置落在门槛同侧，版本修订可能改变浮动风险预算却保持这一离散决策。跨过门槛时，即使输入差异很小，仓位也会发生整单位变化。</p>
+<div class="equation" tabindex="0">$$\Delta w=\mathbf1\{f_{\rm late}&gt;\tau\}-\mathbf1\{f_d&gt;\tau\}.$$</div>
+<p>实际数据工作应同时输出信号差及触发切换的记录。若阈值恰好等于信号，两次重跑必须使用同一个严格或非严格关系，并统一数值舍入。缺失填补、标准化和异常值截断的参数也需要在当时可见的数据内估计。</p>
+</section>
+<section id="section-4"><h2>算例与输入契约</h2>
+<p>两个观测期在决策时的可见值为\(2.0,1.0\)，后来的值为\(1.8,1.2\)，固定权重为\(1.5,-1.0\)，截距为零。原信号为\(2.0\)，后续信号为\(1.5\)。贡献分别为\(-0.3,-0.2\)，在阈值\(1.7\)下持仓由\(1\)变为\(0\)。</p>
+<p>对每一条重跑记录保留观测期、所用版本、可用时点、策略决策时点和源数据标识。记录既允许定位时点错配，也允许区分后续更正与实际市场输入变化。该诊断比较同一条历史记录的不同版本，不能直接估计策略未来收益。</p>
+</section>
+<section><h2>参考文献</h2><ul><li><a href="https://fred.stlouisfed.org/docs/api/fred/realtime_period.html">Federal Reserve Bank of St. Louis. FRED API: Real-Time Periods.</a></li><li><a href="https://fred.stlouisfed.org/docs/api/fred/series_vintagedates.html">Federal Reserve Bank of St. Louis. FRED API: Series Vintage Dates.</a></li></ul></section>
+<section><h2>相关课程</h2><ul><li><a href="../feeds/point-in-time-vintage-diagnostics.html">点时版本诊断</a></li><li><a href="../audit/comprehensive-bitemporal-vintage-join.html">双时间数据连接</a></li><li><a href="ml.html">概率预测、校准损失与分箱误差</a></li></ul></section>
+<section><h2>可下载算例</h2><p><a href="research_examples.py">Python</a>　<a href="research_examples.cpp">C++17</a>　<a href="examples.html">数值结果与字段</a></p></section>
+</main>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script defer src="../research-links/math.js"></script>
+</body>
+</html>

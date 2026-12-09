@@ -207,6 +207,7 @@
            '<div class="q-nav-items">'+staticMenu[id]+'</div>'+
          '</details>').join("")+
     '</nav>'+
+    '<a class="q-home-link" href="'+route("research-links")+'">跨板块研究专题</a>'+
     '<a href="'+home+'" class="q-home-link">返回个人主页 <span aria-hidden="true">↗</span></a>';
   // A summary opens/closes its own subtree; clicking the title navigates.
   host.querySelectorAll(".q-nav-group > summary > a").forEach(a=>{
