@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>历史版本、交易门槛与净损益｜Kline Quant</title>
+<link rel="stylesheet" href="../sidebar-v2.css">
+<link rel="stylesheet" href="../research-links/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+</head>
+<body>
+<aside id="quantSidebar" class="sidebar" data-page="research" aria-label="量化分类导航"></aside>
+<script src="../sidebar-v2.js"></script>
+<main class="research-lesson" id="research-lesson">
+<header>
+  <p><a href="./">专题目录</a>　<a href="examples.html">可下载算例</a></p>
+  <h1>历史版本、交易门槛与净损益</h1>
+  <p>同一个历史策略可以因事后修订而改变目标仓位。目标在交易门槛附近时，数据版本和成交成本的影响又可能相互作用。本实验让四条路径共用收益序列，计算这一交互差额。</p>
+</header>
+<section>
+  <h2>四条路径与逐期账本</h2>
+  <p>每期先读目标持仓，再按规则交易，最后结算下一持有期的单位持仓损益。持仓以固定风险单位计量，起始为零。记决策时可用版本为\(v=0\)，事后版本为\(v=1\)。规则\(h=0\)直接跟随该版本的目标，\(h=1\)从自己上一期持仓出发，按<a href="portfolio.html">非对称交易成本的一期最优解</a>调整。两种规则的结果都按同一笔实际单位成本记账。</p>
+  <div class="equation" tabindex="0">$$x_t=w_t-w_{t-1},\qquad L_{v,h}=\sum_t\left[w_t r_{t+1}-c_+(x_t)_+-c_-(-x_t)_+\right].$$</div>
+  <p>这里\(r_{t+1}\)表示每单位持仓的货币损益，\(c_+,c_-\)以同一货币单位计。账本逐期计提费用，终点按末期损益结算，保留期末持仓且不额外模拟清仓。四条路径各自递推，所以同一期的目标相同也可能有不同成交量。</p>
+</section>
+<section>
+  <h2>交互差额的含义</h2>
+  <p>对每种交易规则先减去原版本结果，得到该规则下的后续版本差额。两者再相减，得到版本与交易规则的交互。交换相减次序，也可把同一个数读作两个版本下交易门槛净效应的差。</p>
+  <div class="equation" tabindex="0">$$\Gamma=(L_{1,1}-L_{0,1})-(L_{1,0}-L_{0,0})=(L_{1,1}-L_{1,0})-(L_{0,1}-L_{0,0}).$$</div>
+  <p>如果数据和规则的效果是可加的，\(\Gamma=0\)。路径依赖与门槛都可能使可加性失效。这个等式只归因同一输入与同一账本的四种确定性结果。真实研究如果重估模型、改变可投资证券集合或按成交量约束部分成交，应把这些变化列入各自的比较设计。</p>
+</section>
+<section>
+  <h2>独立合成算例</h2>
+  <p>用３期目标持仓\((0.03,-0.04,0.12)\)与后来版本\((0.08,0.04,0.09)\)，对应单位损益为\((0.04,-0.07,0.02)\)。曲率为\(2\)，买卖每单位成本为\(0.04,0.10\)。在第二期，原版本跟随规则从\(0.03\)降到\(-0.04\)，而原版本门槛规则保留第一期的\(0.01\)。后来版本门槛规则第二期也不动，但保留的是\(0.06\)。</p>
+  <div class="cases" tabindex="0"><table>
+    <caption>逐期累计净损益</caption>
+    <thead><tr><th scope="col">目标版本</th><th scope="col">直接跟随</th><th scope="col">门槛交易</th></tr></thead>
+    <tbody><tr><th scope="row">决策时版本</th><td>\(-0.0082\)</td><td>\(-0.0023\)</td></tr>
+    <tr><th scope="row">后续版本</th><td>\(-0.0070\)</td><td>\(-0.0032\)</td></tr></tbody>
+  </table></div>
+  <p>后续版本使直接跟随路径改善\(0.0012\)，使门槛路径减少\(0.0009\)，交互差额为\(-0.0021\)。因此，即使两个规则共用同一个价格和单位成本，修订影响也不能在两个规则之间直接搬用。</p>
+</section>
+<section>
+  <h2>实证设计与来源</h2>
+  <p>原版本路径应由历史版本、到达时间和同一时点的交易规则重建。事后版本路径用于衡量修订对研究结论的影响。保留四条路径的持仓、周转、费用和毛损益，可以判断交互来自持仓跨期留存还是费用变化。如果要在多批独立区块上比较两种规则，需要把四条路径保留在相同样本内，再按适用假设做<a href="inference.html">配对推断</a>。</p>
+  <ul>
+    <li><a href="https://fred.stlouisfed.org/docs/api/fred/realtime_period.html">Federal Reserve Bank of St. Louis. FRED API: Real-Time Periods.</a></li>
+    <li><a href="https://www.web.stanford.edu/~boyd/papers/portfolio.html">Lobo, M. S., Fazel, M., &amp; Boyd, S. (2007). Portfolio Optimization with Linear and Fixed Transaction Costs.</a></li>
+  </ul>
+</section>
+
+</main>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script defer src="../research-links/math.js"></script>
+</body>
+</html>

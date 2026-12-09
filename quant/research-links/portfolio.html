@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>非对称交易成本与不交易区间｜Kline Quant</title>
+<link rel="stylesheet" href="../sidebar-v2.css">
+<link rel="stylesheet" href="../research-links/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+</head>
+<body>
+<aside id="quantSidebar" class="sidebar" data-page="research" aria-label="量化分类导航"></aside>
+<script src="../sidebar-v2.js"></script>
+<main class="research-lesson" id="research-lesson">
+<header><p><a href="./">专题目录</a>　<a href="../research/index.html">组合与策略</a></p><h1>非对称交易成本与不交易区间</h1><p>当买入与卖出的边际成本不同时，同一个目标仓位两侧的调整门槛不同。一维严格凸模型给出了精确边界及实现方式。</p></header>
+<nav aria-label="本页目录"><ul><li><a href="#section-1">定义调整量与边际收益</a></li><li><a href="#section-2">由次梯度得到闭式解</a></li><li><a href="#section-3">成本收益与参数方向</a></li><li><a href="#section-4">算例与仓位账本</a></li></ul></nav><section id="section-1"><h2>定义调整量与边际收益</h2>
+<p>令\(x\)为相对当前持仓的净调整，正值代表增加风险暴露。以\(d\)表示零成本模型要求的调整，\(k&gt;0\)为偏离目标的曲率。设每单位买入成本、卖出成本分别为\(c_+,c_-\ge0\)。两种成本都使用同一目标函数单位。</p>
+<div class="equation" tabindex="0">$$J(x)=\frac{k}{2}(x-d)^2+c_+\max(x,0)+c_-\max(-x,0).$$</div>
+<p>例如，以组合收益率为目标单位时，调整量可用净资产权重表示，手续费和一次交易滑点先换算成每增加一单位权重对应的净资产损耗。固定成本、整手以及临时冲击随规模变化时，目标函数会改变。</p>
+</section>
+<section id="section-2"><h2>由次梯度得到闭式解</h2>
+<p>在\(x&gt;0\)的一侧，导数为\(k(x-d)+c_+\)；在\(x&lt;0\)的一侧，导数为\(k(x-d)-c_-\)。在原点，两侧导数之间构成次梯度区间。原点属于最优集合当且仅当该区间覆盖零，严格凸性保证最优点唯一。</p>
+<div class="equation" tabindex="0">$$x_*=\begin{cases}d-c_+/k&amp;kd&gt;c_+,\\0&amp;-c_-\le kd\le c_+,\\d+c_-/k&amp;kd&lt;-c_-.\end{cases}$$</div>
+<p>对已知箱形限制\(\ell\le x\le u\)，把唯一的无约束解截断到该区间即可，因为凸目标在最优点两侧单调。如果多资产的曲率矩阵含交叉项，逐资产独立截断通常不满足整体最优条件，预算、行业约束也可能把多个调整量绑在一起。</p>
+</section>
+<section id="section-3"><h2>成本收益与参数方向</h2>
+<p>从零交易起算，买入区域的目标降低量可通过补平方得到，卖出一侧同理。这个降低量是目标函数中的净好处，可单独与估计误差的尺度比较。</p>
+<div class="equation" tabindex="0">$$J(0)-J(x_*)=\frac{\bigl[\max(kd-c_+,0)\bigr]^2+\bigl[\max(-kd-c_-,0)\bigr]^2}{2k}.$$</div>
+<p>估计目标误差会跨越门槛并改变交易方向，尤其是在狭窄的不交易区附近。持有期越长并不必然使门槛缩小，因为预测会衰减、风险单位也会变化。动态交易常同时考虑未来信号、未完成订单和冲击恢复，一期解可作为清晰的静态基线。</p>
+</section>
+<section id="section-4"><h2>算例与仓位账本</h2>
+<p>取\(d=-0.08\)、\(k=2\)、\(c_+=0.04\)、\(c_-=0.10\)，模型给出\(x_*=-0.03\)。交易成本为\(0.003\)，剩余目标偏离损失为\(0.0025\)，合计\(0.0055\)。原地不动的目标损失为\(0.0064\)，净改善为\(0.0009\)。</p>
+<p>实证使用时保存交易前权重、当时可见目标、实际成交与交易后现金。若卖出融券仓位或使用多币种保证金，相同权重调整可能对应不同现金流，账本应随资产和成本定义一同固定。资金流和成交数量的守恒为策略比较提供独立参照。</p>
+</section>
+<section><h2>参考文献</h2><ul><li><a href="https://www.web.stanford.edu/~boyd/papers/portfolio.html">Lobo, M. S., Fazel, M., &amp; Boyd, S. (2007). Portfolio Optimization with Linear and Fixed Transaction Costs.</a></li><li><a href="https://digicoll.lib.berkeley.edu/record/86298/files/b120984374_C086223930.pdf">Leland, H. E. (1999). Optimal Portfolio Management with Transactions Costs and Capital Gains Taxes.</a></li></ul></section>
+<section><h2>相关课程</h2><ul><li><a href="../research/fund-portfolio-economics.html">基金净值、资产容量与组合风险</a></li><li><a href="math.html">协方差收缩与组合权重</a></li></ul></section>
+<section><h2>可下载算例</h2><p><a href="research_examples.py">Python</a>　<a href="research_examples.cpp">C++17</a>　<a href="examples.html">数值结果与字段</a></p></section>
+</main>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script defer src="../research-links/math.js"></script>
+</body>
+</html>

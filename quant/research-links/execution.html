@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>成交时钟与有效价差的三段归因｜Kline Quant</title>
+<link rel="stylesheet" href="../sidebar-v2.css">
+<link rel="stylesheet" href="../research-links/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+</head>
+<body>
+<aside id="quantSidebar" class="sidebar" data-page="research" aria-label="量化分类导航"></aside>
+<script src="../sidebar-v2.js"></script>
+<main class="research-lesson" id="research-lesson">
+<header><p><a href="./">专题目录</a>　<a href="../research/execution-risk.html">市场微观结构</a></p><h1>成交时钟与有效价差的三段归因</h1><p>一笔成交从订单到达、实际执行到观察未来报价，经过三个不同的时钟。明确每个中间价的时点后，可以区分等待期间的价格移动与成交后的价格移动。</p></header>
+<nav aria-label="本页目录"><ul><li><a href="#section-1">统一买卖方向与计量单位</a></li><li><a href="#section-2">三段关系的精确推导</a></li><li><a href="#section-3">聚合后的守恒条件</a></li><li><a href="#section-4">算例与市场解释</a></li></ul></nav><section id="section-1"><h2>统一买卖方向与计量单位</h2>
+<p>令\(s=1\)表示主动买入，\(s=-1\)表示主动卖出，\(P\)为成交价，\(M_a\)为订单到达时的中间价，\(M_e\)为成交时中间价，\(M_h\)为成交后指定时距的中间价。在采用有效价差的常见双边表达时，计算结果为每股货币单位，单边成本取其一半。</p>
+<div class="equation" tabindex="0">$$E_a=2s(P-M_a),\qquad E_e=2s(P-M_e),\qquad R_h=2s(P-M_h).$$</div>
+<p>同一价格可带来正或负的有效价差，取决于方向和中间价。在真实研究中，方向优先使用订单记录。用成交位置推断方向时，中间价成交和时钟不同步会引入误分类。</p>
+</section>
+<section id="section-2"><h2>三段关系的精确推导</h2>
+<p>在\(P-M_a\)中依次加减\(M_h\)与\(M_e\)，得到三项。第一项为成交价相对后续中间价的偏离，第二项为成交后报价移动，第三项为到达至成交期间的报价移动。</p>
+<div class="equation" tabindex="0">$$E_a=R_h+\underbrace{2s(M_h-M_e)}_{I_h}+\underbrace{2s(M_e-M_a)}_{W},\qquad E_e=R_h+I_h.$$</div>
+<p>等待项为零时，两套口径的有效价差相同。若从到达时中间价计算有效价差，但将价格移动只从成交时开始计量，则等待项会成为差额。SEC在说明Rule 605修订时讨论了这一时钟差异。本式是自有数据的研究账本，监管报告的适用订单、时间和分类以正式定义为准。</p>
+</section>
+<section id="section-3"><h2>聚合后的守恒条件</h2>
+<p>成交数量\(q_j\)作为权重时，在同一有效样本上对每项求数量加权平均仍保留加总关系。若某笔成交缺少未来报价，只有按共同样本计算全部三项才可使用群组恒等式。应另报被剔除成交量及其分布，因为缺失可能集中在交易中断或时段边界。</p>
+<div class="equation" tabindex="0">$$\bar E_a=\frac{\sum_jq_j E_{a,j}}{\sum_jq_j},\qquad \mathrm{Cost}_a=\tfrac12\sum_jq_j E_{a,j}.$$</div>
+<p>跨价格水平可以将各项统一除以同一参考中间价后聚合。若有效价差与实现价差所用分母不同，差值将包含归一化效应。加权平均单笔比率与先平均价格再求比率同样是两个不同统计量。</p>
+</section>
+<section id="section-4"><h2>算例与市场解释</h2>
+<p>买入成交价为\(101\)，到达、成交、后续中间价依次为\(100,100.25,100.75\)。有效价差为\(2\)，实现价差为\(0.5\)，成交后移动为\(1\)，等待项为\(0.5\)。如果数量为\(400\)股，以到达中间价计量的单边成本为\(400\)个货币单位。</p>
+<p>成交后中间价变化还包含公共信息和同期流动性变化。从执行样本直接给出的结果是事后价格移动。估计订单本身造成的价格变化需要可识别的反事实比较，并区分订单流的选择、共同冲击与交易场所构成。</p>
+</section>
+<section><h2>参考文献</h2><ul><li><a href="https://www.sec.gov/files/rules/final/2024/34-99679.pdf#page=423">SEC. Disclosure of Order Execution Information, Release No. 34-99679.</a></li><li><a href="https://www.sec.gov/rules-regulations/staff-guidance/trading-markets-frequently-asked-questions/frequently-asked-questions-rule-605-regulation-nms">SEC. Frequently Asked Questions: Rule 605 of Regulation NMS.</a></li></ul></section>
+<section><h2>相关课程</h2><ul><li><a href="../research/execution-risk.html">盘口、对冲与成交风险</a></li><li><a href="companies.html">公开披露与机构比较</a></li></ul></section>
+<section><h2>可下载算例</h2><p><a href="research_examples.py">Python</a>　<a href="research_examples.cpp">C++17</a>　<a href="examples.html">数值结果与字段</a></p></section>
+</main>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script defer src="../research-links/math.js"></script>
+</body>
+</html>

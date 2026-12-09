@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>概率预测、校准损失与分箱误差｜Kline Quant</title>
+<link rel="stylesheet" href="../sidebar-v2.css">
+<link rel="stylesheet" href="../research-links/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+</head>
+<body>
+<aside id="quantSidebar" class="sidebar" data-page="research" aria-label="量化分类导航"></aside>
+<script src="../sidebar-v2.js"></script>
+<main class="research-lesson" id="research-lesson">
+<header><p><a href="./">专题目录</a>　<a href="../ml/index.html">机器学习</a></p><h1>概率预测、校准损失与分箱误差</h1><p>两个概率模型可以给出相同的交易排序，同时对事件有显著不同的置信度。本篇把评分差异分解为可靠性、分辨率和分箱所丢失的信息。</p></header>
+<nav aria-label="本页目录"><ul><li><a href="#section-1">严格适当性与事件基准</a></li><li><a href="#section-2">相同预测值上的精确分解</a></li><li><a href="#section-3">连续预测值的分箱代价</a></li><li><a href="#section-4">算例与样本外比较</a></li></ul></nav><section id="section-1"><h2>严格适当性与事件基准</h2>
+<p>定义\(Y\in\{0,1\}\)为事前固定时点和口径下的事件，例如净损失突破某阈值。给定信息集，真实概率为\(q\)，模型报出\(p\)。展开条件平方误差，其不可约部分为Bernoulli方差，剩余部分等于概率偏差的平方。因此真实条件概率是唯一最优报告。</p>
+<div class="equation" tabindex="0">$$\mathbb E[(p-Y)^2\mid\mathcal F]=q(1-q)+(p-q)^2.$$</div>
+<p>概率衡量的是预先指定的标签。模型输出可能随标的或预测期限变化，比较之前需要统一标签定义、交易日历和观察资格。若数据集事件率显著变化，固定基准的得分也会随之变化，应同时报告各区间基准事件率。</p>
+</section>
+<section id="section-2"><h2>相同预测值上的精确分解</h2>
+<p>相同预测值组成组\(g\)，组权重为\(w_g=n_g/n\)，组事件率为\(o_g\)，全样本事件率为\(\bar y\)。对组内残差加减\(o_g\)，交叉项因组内残差和为零而消失。组内方差加组间方差等于总方差，由此得到精确分解。</p>
+<div class="equation" tabindex="0">$$\mathrm{BS}=\underbrace{\bar y(1-\bar y)}_{\mathrm{UNC}}-\underbrace{\sum_gw_g(o_g-\bar y)^2}_{\mathrm{RES}}+\underbrace{\sum_gw_g(p_g-o_g)^2}_{\mathrm{REL}}.$$</div>
+<p>可靠性项越小，组均预测越贴近实际事件率。分辨率越大，组事件率越能区分高低风险。样本很少而预测值几乎都不同时，单点分组仍满足恒等式，但每组事件率高度离散，分解项的样本大小依赖很强。</p>
+</section>
+<section id="section-3"><h2>连续预测值的分箱代价</h2>
+<p>若一个分箱容纳多个概率，把原始预测替换为箱内均值\(p_g\)可计算分箱后得分，但原始得分还包含箱内变异。以在箱内均匀抽取观测定义方差和协方差，展开平方误差，组内均值为零的项消失，留下如下差额。</p>
+<div class="equation" tabindex="0">$$\mathrm{BS}_{\rm raw}-\mathrm{BS}_{\rm grouped}=\sum_g w_g\bigl[\operatorname{Var}_g(p)-2\operatorname{Cov}_g(p,Y)\bigr].$$</div>
+<p>当箱内预测与标签正相关时，粗分箱可能抹平有效分辨率。若箱内仅增加无关波动，粗分箱会消除一部分误差。上式差值因此没有固定符号。展示校准图时同时报告原始Brier分数和每箱样本数。</p>
+</section>
+<section id="section-4"><h2>算例与样本外比较</h2>
+<p>四个预测为\(0.1,0.3,0.6,0.8\)，观测为\(0,1,0,1\)。按阈值\(0.5\)分成两组，组平均预测分别为\(0.2,0.7\)，组事件率均为\(0.5\)。分箱得分为\(0.315\)，原始得分为\(0.225\)。两箱均有箱内方差\(0.01\)及协方差\(0.05\)，代入差额公式得到\(-0.09\)。</p>
+<p>对跨资产风控，分箱边界或再校准模型可在过去样本固定，再在标签成熟的区间评价。各资产同一交易日同时受市场冲击，置信区间应使用与聚类结构相符的设计。相近的边际Brier得分仍可能对应不同的联合损失分布，组合事件可作为另一个明确标签单独评估。</p>
+</section>
+<section><h2>参考文献</h2><ul><li><a href="https://journals.ametsoc.org/configurable/content/journals%24002fapme%24002f12%24002f4%24002f1520-0450_1973_012_0595_anvpot_2_0_co_2.xml">Murphy, A. H. (1973). A New Vector Partition of the Probability Score.</a></li><li><a href="https://doi.org/10.1198/016214506000001437">Gneiting, T., &amp; Raftery, A. E. (2007). Strictly Proper Scoring Rules, Prediction, and Estimation.</a></li></ul></section>
+<section><h2>相关课程</h2><ul><li><a href="../research/predictive-decision.html">金融预测学习与组合决策</a></li><li><a href="inference.html">配对损失与区块符号检验</a></li></ul></section>
+<section><h2>可下载算例</h2><p><a href="research_examples.py">Python</a>　<a href="research_examples.cpp">C++17</a>　<a href="examples.html">数值结果与字段</a></p></section>
+</main>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script defer src="../research-links/math.js"></script>
+</body>
+</html>

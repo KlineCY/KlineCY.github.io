@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>不等距执行价、蝶式组合与状态价格｜Kline Quant</title>
+<link rel="stylesheet" href="../sidebar-v2.css">
+<link rel="stylesheet" href="../research-links/lesson.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+</head>
+<body>
+<aside id="quantSidebar" class="sidebar" data-page="research" aria-label="量化分类导航"></aside>
+<script src="../sidebar-v2.js"></script>
+<main class="research-lesson" id="research-lesson">
+<header><p><a href="./">专题目录</a>　<a href="../assets/index.html">资产定价</a></p><h1>不等距执行价、蝶式组合与状态价格</h1><p>不均匀的期权执行价网格需要用斜率差检查凸性。把分母放回头寸比例后，理论检验可以直接对应一组有明确报价方向的腿。</p></header>
+<nav aria-label="本页目录"><ul><li><a href="#section-1">凸性来自终值结构</a></li><li><a href="#section-2">用非负支付写出组合</a></li><li><a href="#section-3">中间价诊断与可成交价格</a></li><li><a href="#section-4">算例与期权曲面应用</a></li></ul></nav><section id="section-1"><h2>凸性来自终值结构</h2>
+<p>固定标的、到期日、合约乘数与结算口径。对每个给定到期价格\(s\)，支付\((s-K)_+\)是执行价\(K\)的凸函数。若价格可写成同一非负状态价格测度下的期望，线性定价保留凸性。取三个递增执行价，按两侧区间长度计算左右斜率。</p>
+<div class="equation" tabindex="0">$$m_-=\frac{C_2-C_1}{K_2-K_1},\qquad m_+=\frac{C_3-C_2}{K_3-K_2},\qquad m_+-m_-\ge 0.$$</div>
+<p>简单使用\(C_1-2C_2+C_3\)隐含等距条件。在不等距网格上，该式的正负甚至会随同一条仿射价格曲线的斜率变化，因而不能检验凸性。</p>
+</section>
+<section id="section-2"><h2>用非负支付写出组合</h2>
+<p>分别持有\((K_2-K_1)^{-1}\)和\((K_3-K_2)^{-1}\)份低执行价与高执行价看涨期权，同时卖出两者头寸之和的中间执行价期权。逐区间展开三腿的支付，区间外所有斜率和截距抵消，区间内形成高为一的帽形函数。</p>
+<div class="equation" tabindex="0">$$H(s)=\begin{cases}0&amp;s\le K_1,\\(s-K_1)/(K_2-K_1)&amp;K_1&lt;s\le K_2,\\(K_3-s)/(K_3-K_2)&amp;K_2&lt;s&lt;K_3,\\0&amp;s\ge K_3.\end{cases}$$</div>
+<p>斜率差等于该帽形支付的价格。若无风险折现因子确定，则它等于折现因子乘风险中性帽形期望。帽形在两个翼之间渐变，所以它给出的不是区间指示概率。只有在执行价序列变密且定价测度有连续密度等条件下，才可把二阶导数解释为折现密度。</p>
+</section>
+<section id="section-3"><h2>中间价诊断与可成交价格</h2>
+<p>理论价格恰好对应上述头寸账本。在盘口买入两翼时使用卖价，卖出中间腿时使用买价。记两侧执行价距离为\(h_-,h_+\)，并保持三腿报价时间对齐。</p>
+<div class="equation" tabindex="0">$$V_{\rm ask}=\frac{A_1}{h_-}-B_2\!\left(\frac1{h_-}+\frac1{h_+}\right)+\frac{A_3}{h_+}.$$</div>
+<p>若\(V_{\rm ask}\)连同费用仍小于零，并且各腿可在要求数量上同时执行，正现金收入与非负终值才共同形成此组合的套利证据。合约必须整张成交时，按共同倍数放大头寸并再次核对深度和可融资本金。逐腿成交、不同交易所或跨时区报价会改变这些条件。</p>
+</section>
+<section id="section-4"><h2>算例与期权曲面应用</h2>
+<p>执行价为\(90,100,120\)，中间价为\(15,10,1\)，斜率差为\(0.05\)。若三腿买卖价分别为\((14,16),(9,11),(0.5,1.5)\)，按买卖方向成交的成本为\(0.325\)。持有一份帽形期权组合相当于持有\(0.1,-0.15,0.05\)份各腿。放大二十倍后得到\(2,-3,1\)张，仍保留同一支付形状。</p>
+<p>曲面拟合可以用相邻蝶式结果定位局部违反约束的执行价段。若翼端样本稀疏，帽形覆盖范围变宽，状态价格解释也更加平滑。报告应注明执行价间距、到期日及买卖价跨度，使相邻曲率可追溯到实际报价。</p>
+</section>
+<section><h2>参考文献</h2><ul><li><a href="https://doi.org/10.1086/296025">Breeden, D. T., &amp; Litzenberger, R. H. (1978). Prices of State-Contingent Claims Implicit in Option Prices.</a></li></ul></section>
+<section><h2>相关课程</h2><ul><li><a href="../assets/comprehensive-call-curve-convex-projection.html">看涨报价凸性投影</a></li><li><a href="execution.html">从成交价到成本归因</a></li></ul></section>
+<section><h2>可下载算例</h2><p><a href="research_examples.py">Python</a>　<a href="research_examples.cpp">C++17</a>　<a href="examples.html">数值结果与字段</a></p></section>
+</main>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script defer src="../research-links/math.js"></script>
+</body>
+</html>
