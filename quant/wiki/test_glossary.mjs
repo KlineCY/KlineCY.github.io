@@ -54,5 +54,5 @@ const app=fs.readFileSync(new URL("./app.js",import.meta.url),"utf8");
 new vm.Script(app,{filename:"app.js"});
 const sidebar=fs.readFileSync(new URL("../sidebar-v2.js",import.meta.url),"utf8");
 new vm.Script(sidebar,{filename:"sidebar-v2.js"});
-assert(sidebar.includes('["wiki","量化百科 Wiki"]'),"Wiki missing from global navigation");
+assert(sidebar.includes('["wiki","量化百科"]'),"Wiki missing from global navigation");
 console.log("Wiki validation passed: "+terms.length+" terms, "+categories.length+" categories, "+manifest.learning_paths.length+" learning paths.");
